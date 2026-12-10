@@ -26,35 +26,11 @@ service x663-logmirror /system/bin/sh /system/bin/x663-logmirror.sh
     oom_score_adjust -1000
     disabled
 
-on early-init
-    write /sys/module/musb_hdrc/parameters/kernel_init_done 1
-
-on init
-    setprop sys.usb.controller "musb-hdrc"
-    setprop vendor.usb.controller "musb-hdrc"
-
 on early-fs
     start x663-logd
 
-on post-fs
-    setprop vendor.usb.vid "0x0E8D"
-    setprop sys.usb.controller "musb-hdrc"
-    setprop vendor.usb.controller "musb-hdrc"
-    setprop sys.usb.configfs 1
-    setprop vendor.usb.acm_cnt 0
-    setprop vendor.usb.acm_port0 ""
-    setprop vendor.usb.acm_port1 ""
-    setprop vendor.usb.acm_enable 0
-    setprop vendor.usb.clear_port 1
-
 on post-fs-data
     start x663-logmirror
-
-on property:apexd.status=activated && property:ro.debuggable=1
-    setprop sys.usb.config adb
-
-on property:apexd.status=ready && property:ro.debuggable=1
-    setprop sys.usb.config adb
 
 on property:sys.boot_completed=1
     start x663-logreport

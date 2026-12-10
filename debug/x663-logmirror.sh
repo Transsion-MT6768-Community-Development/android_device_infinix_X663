@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # External log mirror
 
+[ "$(/system/bin/getprop ro.build.type 2>/dev/null)" = "eng" ] || exit 0
+
 SRC=/metadata/x663-logs
 POLL=5
 SYNC_EVERY=6

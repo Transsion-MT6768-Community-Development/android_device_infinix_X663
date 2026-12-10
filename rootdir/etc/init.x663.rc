@@ -4,11 +4,30 @@ on early-init
     setprop ro.soc.manufacturer Mediatek
     setprop ro.soc.model MT6768
 
+on init
+    setprop sys.usb.controller "musb-hdrc"
+    setprop vendor.usb.controller "musb-hdrc"
+
 on post-fs
     chown system system /mnt/vendor/persist
     chmod 0771 /mnt/vendor/persist
     restorecon /mnt/vendor/persist
     mkdir /mnt/vendor/persist/mcRegistry 0771 system system
+    setprop vendor.usb.vid "0x0E8D"
+    setprop sys.usb.controller "musb-hdrc"
+    setprop vendor.usb.controller "musb-hdrc"
+    setprop sys.usb.configfs 1
+    setprop vendor.usb.acm_cnt 0
+    setprop vendor.usb.acm_port0 ""
+    setprop vendor.usb.acm_port1 ""
+    setprop vendor.usb.acm_enable 0
+    setprop vendor.usb.clear_port 1
+
+on property:apexd.status=activated && property:ro.debuggable=1
+    setprop sys.usb.config adb
+
+on property:apexd.status=ready && property:ro.debuggable=1
+    setprop sys.usb.config adb
 
 on boot
     chown system system /proc/mtk_battery_cmd/en_power_path

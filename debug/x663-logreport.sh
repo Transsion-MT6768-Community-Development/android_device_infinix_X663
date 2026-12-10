@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # First-boot debug report
 
+[ "$(/system/bin/getprop ro.build.type 2>/dev/null)" = "eng" ] || exit 0
+
 SRC=/metadata/x663-logs
 DST=/data/local/tmp/x663-logs
 
@@ -57,6 +59,10 @@ mount > "$DST/mount-bootcompleted.txt" 2>&1
 df -h > "$DST/df-bootcompleted.txt" 2>&1
 timeout 30 dumpsys activity activities > "$DST/dumpsys-activity.txt" 2>&1
 timeout 30 dumpsys window windows > "$DST/dumpsys-window.txt" 2>&1
+
+for f in "$DST"/*; do
+    [ -f "$f" ] && [ ! -s "$f" ] && rm -f "$f"
+done
 
 restorecon -R "$DST" 2>/dev/null
 chmod -R 0777 "$DST" 2>/dev/null

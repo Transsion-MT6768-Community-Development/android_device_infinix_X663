@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# First-boot debug configuration
+# First-boot debug logging, eng only
 
 X663_DEBUG_BOOTLOOP ?= true
 
 ifeq ($(X663_DEBUG_BOOTLOOP),true)
-ifneq ($(filter userdebug eng,$(TARGET_BUILD_VARIANT)),)
+ifeq ($(TARGET_BUILD_VARIANT),eng)
 
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.adb.secure=0 \

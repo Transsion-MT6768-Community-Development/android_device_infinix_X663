@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Log paths and setup
 
+[ "$(/system/bin/getprop ro.build.type 2>/dev/null)" = "eng" ] || exit 0
+
 LOG_DIR=/metadata/x663-logs
 BOOT_ID_FILE="$LOG_DIR/boot_id"
 
@@ -69,6 +71,7 @@ if [ "$FIRST_RUN" = "1" ]; then
     for f in /sys/fs/pstore/*; do
         [ -f "$f" ] && cp -f "$f" "$PS_DIR/$(basename "$f")" 2>/dev/null
     done
+    [ -n "$(ls -A "$PS_DIR" 2>/dev/null)" ] || rmdir "$PS_DIR" 2>/dev/null
     if [ -f /proc/last_kmsg ]; then
         cat /proc/last_kmsg > "$LOG_DIR/last_kmsg-boot$COUNT.txt" 2>&1
     fi
@@ -84,6 +87,10 @@ if [ "$FIRST_RUN" = "1" ]; then
 
     cat /dev/binderfs/binder_logs/failed_transaction_log > "$LOG_DIR/binder-failed-tx-boot$COUNT.txt" 2>/dev/null
     cat /dev/binderfs/binder_logs/transaction_log > "$LOG_DIR/binder-tx-boot$COUNT.txt" 2>/dev/null
+
+    for f in "$LOG_DIR"/*; do
+        [ -f "$f" ] && [ ! -s "$f" ] && rm -f "$f"
+    done
 
     {
         echo "boot=$COUNT"
@@ -159,6 +166,10 @@ flight_recorder() {
         dmesg | grep 'avc: ' > "$cur_dir/avc.txt" 2>&1
         cat /proc/mounts > "$cur_dir/mounts.txt" 2>&1
         df -h > "$cur_dir/df.txt" 2>&1
+
+        for f in "$cur_dir"/*; do
+            [ -f "$f" ] && [ ! -s "$f" ] && rm -f "$f"
+        done
 
         mount_sdcard
         if [ -d /mnt/sdcard_debug/x663-logs ]; then
