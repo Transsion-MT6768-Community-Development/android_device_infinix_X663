@@ -62,6 +62,10 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     vendor.lineage.health-service.default
 
+# OTG VBUS control
+PRODUCT_PACKAGES += \
+    x663-otg
+
 # Stock MTK IMS
 PRODUCT_PACKAGES += \
     MtkImsService

@@ -8,6 +8,12 @@ on init
     setprop sys.usb.controller "musb-hdrc"
     setprop vendor.usb.controller "musb-hdrc"
 
+service x663-otg /vendor/bin/x663-otg
+    class core
+    user root
+    group root system
+    seclabel u:r:x663_otg:s0
+
 on post-fs
     chown system system /mnt/vendor/persist
     chmod 0771 /mnt/vendor/persist
