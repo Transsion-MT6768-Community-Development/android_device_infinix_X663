@@ -201,6 +201,9 @@ BOARD_SEPOLICY_M4DEFS += board_excludes_fuseblk_sepolicy=true
 # Product private policy
 PRODUCT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy_product
 
+# System_ext private policy
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy_system_ext
+
 # Mixed-build policy prebuilts
 BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS = $(DEVICE_PATH)/sepolicy_compat/public $(SYSTEM_EXT_PUBLIC_POLICY)
 
