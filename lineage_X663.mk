@@ -6,6 +6,12 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 $(call inherit-product, device/infinix/X663/device.mk)
 
+# GApps
+WITH_GAPPS ?= false
+ifeq ($(WITH_GAPPS),true)
+$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
+endif
+
 DEVICE_PACKAGE_OVERLAYS += device/infinix/X663/overlay-lineage
 
 PRODUCT_PACKAGES := $(filter-out apns-conf.xml,$(PRODUCT_PACKAGES))
