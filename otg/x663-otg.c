@@ -4,14 +4,15 @@
 
 #include <fcntl.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
-#define OTG_STATE "/sys/class/switch/otg_state/state"
+#define OTG_STATE "/sys/devices/platform/extcon_usb/extcon/extcon0/state"
 #define OTG_CTL "/sys/devices/platform/odm/odm:tran_battery/OTG_CTL"
 
 static int read_otg_state(void)
 {
-    char buf[16];
+    char buf[256];
     int fd;
     ssize_t n;
 
@@ -23,7 +24,7 @@ static int read_otg_state(void)
     if (n <= 0)
         return -1;
     buf[n] = '\0';
-    return atoi(buf);
+    return strstr(buf, "USB-HOST=1") != NULL;
 }
 
 static int write_otg_ctl(int on)
