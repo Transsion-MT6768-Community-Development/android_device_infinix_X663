@@ -68,11 +68,13 @@ PRODUCT_PACKAGES += \
 
 IMS_LIBS := \
     libcomutils.so \
+    libhidltransport.so \
     libimsma.so \
     libimsma_adapt.so \
     libimsma_rtp.so \
     libimsma_socketwrapper.so \
     libmtk_vt_service.so \
+    libmtk_vt_wrapper.so \
     libsignal.so \
     libsink.so \
     libsource.so \
@@ -84,7 +86,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/ims/mediatek-ims-all.jar:$(TARGET_COPY_OUT_SYSTEM)/framework/mediatek-ims-all.jar \
     $(LOCAL_PATH)/ims/etc/permissions/com.mediatek.wfo.legacy.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/com.mediatek.wfo.legacy.xml \
     $(LOCAL_PATH)/ims/etc/permissions/privapp-permissions-com.mediatek.ims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-com.mediatek.ims.xml \
-    $(foreach lib,$(IMS_LIBS),$(LOCAL_PATH)/ims/lib64/$(lib):$(TARGET_COPY_OUT_SYSTEM)/lib64/$(lib))
+    $(foreach lib,$(IMS_LIBS),$(LOCAL_PATH)/ims/lib64/$(lib):$(TARGET_COPY_OUT_SYSTEM)/lib64/$(lib)) \
+    $(LOCAL_PATH)/ims/lib64/vendor.mediatek.hardware.videotelephony@1.0.so:$(TARGET_COPY_OUT_SYSTEM_EXT)/lib64/vendor.mediatek.hardware.videotelephony@1.0.so
 
 PRODUCT_SHIPPING_API_LEVEL := 30
 PRODUCT_CHARACTERISTICS := phone
