@@ -95,3 +95,4 @@ type vtservice_hidl_exec, exec_type, vendor_file_type, file_type;
 type wfca_exec, exec_type, vendor_file_type, file_type;
 type wlan_assistant_exec, exec_type, vendor_file_type, file_type;
 type wmt_loader_exec, exec_type, vendor_file_type, file_type;
+type x663_otg_exec, exec_type, vendor_file_type, file_type;
