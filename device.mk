@@ -109,6 +109,11 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 PRODUCT_PRECOMPILED_SEPOLICY := false
 
+# Userdebug build identity
+ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+PRODUCT_SYSTEM_PROPERTIES += ro.debuggable=0
+endif
+
 # Recovery-as-boot fstab
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/fstab.mt6768:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6768
