@@ -1,14 +1,6 @@
 allow system_server domain:process getattr;
 allow surfaceflinger domain:process getattr;
 allow vold domain:process getattr;
-allow system_suspend sysfs:dir { open read };
-allow system_suspend sysfs:file { open read getattr };
-allow system_suspend sysfs_extcon:dir { open read };
-allow system_suspend sysfs_extcon:file { open read getattr };
-allow system_suspend sysfs_rtc:dir { open read };
-allow system_suspend sysfs_rtc:file { open read getattr };
-allow system_suspend sysfs_batteryinfo:dir { open read };
-allow system_suspend sysfs_batteryinfo:file { open read getattr };
 allow ueventd self:capability sys_nice;
 allow init socket_device:sock_file { create setattr unlink };
 allow init pstorefs:dir mounton;
