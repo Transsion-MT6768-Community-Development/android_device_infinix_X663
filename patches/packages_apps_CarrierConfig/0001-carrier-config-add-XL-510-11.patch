@@ -1,0 +1,13 @@
+diff --git a/assets/carrier_config_mccmnc_51011.xml b/assets/carrier_config_mccmnc_51011.xml
+new file mode 100644
+index 0000000..3eed43d
+--- /dev/null
++++ b/assets/carrier_config_mccmnc_51011.xml
+@@ -0,0 +1,7 @@
++<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
++<carrier_config_list>
++<carrier_config>
++<boolean name="carrier_volte_available_bool" value="true" />
++<boolean name="carrier_wfc_ims_available_bool" value="true" />
++</carrier_config>
++</carrier_config_list>
