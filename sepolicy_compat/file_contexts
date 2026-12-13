@@ -151,3 +151,4 @@
 /(vendor|system/vendor)/bin/wlan_assistant u:object_r:wlan_assistant_exec:s0
 /(vendor|system/vendor)/bin/wmt_launcher u:object_r:mtk_wmt_launcher_exec:s0
 /(vendor|system/vendor)/bin/wmt_loader u:object_r:wmt_loader_exec:s0
+/(vendor|system/vendor)/bin/x663-otg u:object_r:x663_otg_exec:s0
