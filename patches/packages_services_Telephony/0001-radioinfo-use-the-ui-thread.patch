@@ -1,0 +1,26 @@
+diff --git a/src/com/android/phone/settings/RadioInfo.java b/src/com/android/phone/settings/RadioInfo.java
+index d4c926e3a..e91b7e0bd 100644
+--- a/src/com/android/phone/settings/RadioInfo.java
++++ b/src/com/android/phone/settings/RadioInfo.java
+@@ -618,8 +618,8 @@ public class RadioInfo extends AppCompatActivity {
+ 
+         new Thread(() -> {
+             int networkType = (int) mTelephonyManager.getPreferredNetworkTypeBitmask();
+-            updatePreferredNetworkType(
+-                    RadioAccessFamily.getNetworkTypeFromRaf(networkType));
++            runOnUiThread(() -> updatePreferredNetworkType(
++                    RadioAccessFamily.getNetworkTypeFromRaf(networkType)));
+         }).start();
+ 
+         restoreFromBundle(icicle);
+@@ -675,8 +675,8 @@ public class RadioInfo extends AppCompatActivity {
+ 
+         new Thread(() -> {
+             int networkType = (int) mTelephonyManager.getPreferredNetworkTypeBitmask();
+-            updatePreferredNetworkType(
+-                    RadioAccessFamily.getNetworkTypeFromRaf(networkType));
++            runOnUiThread(() -> updatePreferredNetworkType(
++                    RadioAccessFamily.getNetworkTypeFromRaf(networkType)));
+         }).start();
+ 
+         // set phone index
