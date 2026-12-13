@@ -55,10 +55,9 @@ the mixed build (platform 32.0, vendor 31.0) compiles the ported policy against
 
 ## Mixed-build compat
 
-The mixed build also compiles Lineage's current `system_ext` policy (32.0)
-against the 31.0 platform prebuilts. Two attributes from
-`system/sepolicy/public/attributes` are new in 32.0 and missing from the 31.0
-prebuilts:
+The mixed 31.0 vendor check also reads Lineage's current `system_ext` public
+policy (32.0). Two attributes from `system/sepolicy/public/attributes` are new
+in 32.0 and missing from the 31.0 prebuilts:
 
 | Attribute | Used by |
 | --- | --- |
@@ -75,37 +74,36 @@ BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS = $(DEVICE_PATH)/sepolicy_compat/public $(
 The variable is recursive on purpose: it is read after
 `SYSTEM_EXT_PUBLIC_POLICY` is filled in, so the Lineage `system_ext` public
 policy stays in the list. Only mixed builds read it; normal builds never see
-the directory. The pair above is the complete set: every identifier used by
-`device/lineage/sepolicy/common` and by the 32.0 `system/sepolicy/vendor`
-sources resolves against the 31.0 prebuilts once both are declared.
+the directory. The two attributes above are the complete set: every identifier
+used by the `system_ext` public policy and by the 32.0
+`system/sepolicy/vendor` sources resolves against the 31.0 prebuilts.
+
+No 31.0 `system_ext` private prebuilt exists. The mixed 31.0 vendor check must
+not apply the 31.0 neverallows to the 32.0 `system_ext` rules, so
+`BoardConfig.mk` points the private input at an empty directory:
+
+```make
+BOARD_SYSTEM_EXT_PRIVATE_PREBUILT_DIRS := $(DEVICE_PATH)/sepolicy_compat/empty
+```
+
+The 32.0 `sepolicy_neverallows` check still compiles the current `system_ext`
+policy and validates it against the 32.0 neverallows.
 
 ## Build-time neverallow assertions
 
-The 31.0 prebuilts still carry the Android 12.0 neverallows, while the
-`system_ext` policy compiled in this mixed build is Lineage's 12L policy.
-Android 12L's current `public/domain.te` exempts the `recovery` and
-`sdcard_posix_contextmount_type` rules below; the 31.0 prebuilts do not, and
-reject them:
+Both checks run in every variant; `SELINUX_IGNORE_NEVERALLOWS` is not set.
 
-| Rejected rule | Rejecting prebuilt |
-| --- | --- |
-| `allow vold sdcard_posix:filesystem relabelto` | `prebuilts/api/31.0/public/domain.te:512` |
-| `allow recovery rootfs:file { create_file_perms link }` | `prebuilts/api/31.0/public/domain.te:508` |
-| `allow recovery self:capability mknod` | `prebuilts/api/31.0/public/domain.te:383` |
+- `sepolicy_neverallows` (32.0) compiles platform, `system_ext` and product
+  policy. It includes `allow vold sdcard_posix:filesystem relabelto` and the
+  32.0 `-sdcard_posix_contextmount_type` exemption, and passes.
+- `sepolicy_neverallows_vendor` (31.0) compiles `BOARD_VENDOR_SEPOLICY_DIRS`
+  against `prebuilts/api/31.0`. Its private prebuilt input is empty, so the
+  32.0 `system_ext` rules are not re-checked against the 31.0 neverallows.
 
-`BoardConfig.mk` turns the build-time assertions off for every variant except
-`user`:
-
-```make
-ifneq ($(TARGET_BUILD_VARIANT),user)
-SELINUX_IGNORE_NEVERALLOWS := true
-endif
-```
-
-The switch affects the compile-time check only. No domain becomes permissive,
-every `allow` rule is kept, and the policy installed on the device is still
-enforcing. `user` builds keep the assertions and still stop at the same three
-rules until the vendor policy port replaces the mixed `system_ext` input.
+`system_suspend` reads the wakeup directories as `sysfs_wakeup`: the seven
+`sepolicy_product/genfs_contexts` lines label them, and AOSP's
+`r_dir_file(system_suspend, sysfs_wakeup)` supplies the access. The broad
+`sysfs`, `sysfs_extcon`, `sysfs_rtc` and `sysfs_batteryinfo` grants are gone.
 
 Off (default): platform policy + AOSP generic vendor policy; the missing
 vendor rules appear as `avc: denied`. On: compile `vendor.te`; the first build

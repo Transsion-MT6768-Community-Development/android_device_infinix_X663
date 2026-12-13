@@ -178,11 +178,6 @@ $(error X663_SELINUX_PERMISSIVE is allowed only in userdebug and eng)
 endif
 endif
 
-# Build-time neverallow assertions (19.1 mix)
-ifneq ($(TARGET_BUILD_VARIANT),user)
-SELINUX_IGNORE_NEVERALLOWS := true
-endif
-
 # Lineage health charging control
 TARGET_HEALTH_CHARGING_CONTROL_CHARGING_PATH := /proc/mtk_battery_cmd/en_power_path
 TARGET_HEALTH_CHARGING_CONTROL_CHARGING_ENABLED := 1
@@ -202,6 +197,7 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy_system_ext
 
 # Mixed-build policy prebuilts
 BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS = $(DEVICE_PATH)/sepolicy_compat/public $(SYSTEM_EXT_PUBLIC_POLICY)
+BOARD_SYSTEM_EXT_PRIVATE_PREBUILT_DIRS := $(DEVICE_PATH)/sepolicy_compat/empty
 
 X663_SEPOLICY_DIRS :=
 ifeq ($(X663_SEPOLICY_PORT),true)
