@@ -53,6 +53,7 @@ persist.vendor.viwifi_support=1
 persist.vendor.volte_support=1
 persist.vendor.vonr_setting_support=1
 ro.apex.updatable=true
+ro.board.api_level=31
 ro.board.first_api_level=30
 ro.hardware.egl=meow
 ro.hardware.gatekeeper=trustonic
