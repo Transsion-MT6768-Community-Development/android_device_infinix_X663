@@ -256,7 +256,6 @@ ro.lmk.thrashing_limit_decay=50
 ro.logd.kernel=false
 ro.netflix.bsp_rev=MTK6768-19054-1
 ro.opengles.version=196610
-ro.sf.lcd_density=480
 ro.soc.manufacturer=Mediatek
 ro.surface_flinger.force_hwc_copy_for_virtual_displays=true
 ro.surface_flinger.has_HDR_display=false
