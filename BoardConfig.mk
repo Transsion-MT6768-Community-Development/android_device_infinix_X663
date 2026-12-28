@@ -128,6 +128,9 @@ TARGET_RECOVERY_UI_BLANK_UNBLANK_ON_INIT := false
 AB_OTA_UPDATER := true
 BOARD_USES_RECOVERY_AS_BOOT := true
 
+# Boot redirector
+BOARD_RECOVERY_IMAGE_PREPARE = $(DEVICE_PATH)/bootredirect/prepare-boot-redirector.sh $(TARGET_RECOVERY_ROOT_OUT)
+
 AB_OTA_PARTITIONS := \
     boot \
     dtbo \
