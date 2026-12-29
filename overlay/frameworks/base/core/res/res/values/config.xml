@@ -107,6 +107,30 @@
     <integer name="config_maxNumVisibleRecentTasks">9</integer>
     <integer name="config_minNumVisibleRecentTasks">-1</integer>
 
+    <!-- crDroid feature configuration (frameworks/base cr_config.xml) -->
+    <!-- Stock charging uses MediaTek Pump Express, not the OEM protocols below. -->
+    <bool name="config_hasDashCharger">false</bool>
+    <bool name="config_hasWarpCharger">false</bool>
+    <bool name="config_hasVoocCharger">false</bool>
+    <bool name="config_hasTurboPowerCharger">false</bool>
+
+    <!-- Side-mounted capacitive fingerprint; no in-display sensor. -->
+    <bool name="config_supportScreenOffUdfps">false</bool>
+    <!-- No physical alert slider. -->
+    <bool name="config_hasAlertSlider">false</bool>
+
+    <!-- Ambient display: the stock sensor HAL exposes a tilt detector and
+         an ambient light sensor. Proximity doze wakeup stays disabled until
+         a wake-up proximity sensor is confirmed. -->
+    <bool name="config_pocketModeSupported">true</bool>
+    <bool name="config_pocketUseLightSensor">true</bool>
+    <bool name="config_dozePulseTilt">true</bool>
+    <bool name="config_dozePulseProximity">false</bool>
+    <bool name="config_deviceHaveWakeUpProximity">false</bool>
+    <bool name="config_dozePulsePickup">false</bool>
+    <bool name="config_doze_enabled_by_default">false</bool>
+    <bool name="config_supportSmartPixels">false</bool>
+
     <!-- Tethering fallback. The stock vendor tree provides the Android 12
          TetheringResOverlay. -->
     <string-array name="config_tether_usb_regexs" translatable="false">
