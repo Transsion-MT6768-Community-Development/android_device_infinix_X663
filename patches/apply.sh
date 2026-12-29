@@ -28,8 +28,6 @@ apply_dir() {
 
 apply_dir "${TOP}/system/core" "${HERE}/system_core"
 apply_dir "${TOP}/frameworks/base" "${HERE}/frameworks_base"
-apply_dir "${TOP}/build/soong" "${HERE}/build_soong"
 apply_dir "${TOP}/packages/apps/CarrierConfig" "${HERE}/packages_apps_CarrierConfig"
-apply_dir "${TOP}/packages/services/Telephony" "${HERE}/packages_services_Telephony"
 apply_dir "${TOP}/bootable/recovery" "${HERE}/bootable_recovery"
 apply_dir "${TOP}/system/update_engine" "${HERE}/system_update_engine"
