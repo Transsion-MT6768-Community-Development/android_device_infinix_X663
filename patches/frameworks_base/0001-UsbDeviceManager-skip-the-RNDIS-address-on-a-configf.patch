@@ -1,7 +1,7 @@
 From c061c6157df76b049ea7811fd79741ee2e535af5 Mon Sep 17 00:00:00 2001
 From: ALBINsRAJ2025 <albinsraj2025@gmail.com>
 Date: Mon, 30 Nov 2026 04:05:28 +0000
-Subject: [PATCH 2/2] UsbDeviceManager: skip the RNDIS address on a configfs
+Subject: [PATCH] UsbDeviceManager: skip the RNDIS address on a configfs
  gadget
 
 Error: E/UsbDeviceManager: failed to write to
@@ -19,10 +19,9 @@ Change-Id: Ie707e2dcb61502df292e09a9e4df92aee66f1eb5
  1 file changed, 5 insertions(+), 1 deletion(-)
 
 diff --git a/services/usb/java/com/android/server/usb/UsbDeviceManager.java b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
-index 2542d362560b..f68c08af7ff0 100644
 --- a/services/usb/java/com/android/server/usb/UsbDeviceManager.java
 +++ b/services/usb/java/com/android/server/usb/UsbDeviceManager.java
-@@ -500,8 +500,12 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
+@@ -514,8 +514,12 @@
          }
          String addrString = String.format(Locale.US, "%02X:%02X:%02X:%02X:%02X:%02X",
                  address[0], address[1], address[2], address[3], address[4], address[5]);
@@ -34,8 +33,7 @@ index 2542d362560b..f68c08af7ff0 100644
 -            FileUtils.stringToFile(RNDIS_ETH_ADDR_PATH, addrString);
 +            FileUtils.stringToFile(rndisAddr, addrString);
          } catch (IOException e) {
-             Slog.e(TAG, "failed to write to " + RNDIS_ETH_ADDR_PATH);
+             Slog.i(TAG, "failed to write to " + RNDIS_ETH_ADDR_PATH);
          }
 -- 
 2.34.1
-
