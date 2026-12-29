@@ -79,10 +79,9 @@
         <item>255</item>
     </integer-array>
 
-    <!-- The stock FrameworkResOverlayExt uses 61 on this 60 Hz panel to keep
-         the framework from selecting a lower refresh-rate mode. -->
-    <integer name="config_defaultPeakRefreshRate">61</integer>
-    <integer name="config_defaultRefreshRate">61</integer>
+    <!-- Match the 60 Hz panel; 61 was a stock overlay workaround. -->
+    <integer name="config_defaultPeakRefreshRate">60</integer>
+    <integer name="config_defaultRefreshRate">60</integer>
 
     <bool name="config_suspendWhenScreenOffDueToProximity">true</bool>
     <bool name="config_enableWifiDisplay">true</bool>
@@ -102,7 +101,7 @@
     <bool name="config_setColorTransformAccelerated">true</bool>
     <bool name="skip_restoring_network_selection">true</bool>
 
-    <bool name="config_enableMultiUserUI">true</bool>
+    <bool name="config_enableMultiUserUI">false</bool>
     <integer name="config_multiuserMaximumUsers">1</integer>
     <integer name="config_autoGroupAtCount">4</integer>
     <integer name="config_maxNumVisibleRecentTasks">9</integer>
