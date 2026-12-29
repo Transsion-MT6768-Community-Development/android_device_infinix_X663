@@ -817,6 +817,16 @@ static int __attribute__((used)) redirector_main(long argc, char **argv, char **
         c_strcmp(value, "1") == 0)
         force_normal = 1;
 
+    /* Offline charging must never be redirected into TWRP. */
+    if (!force_normal &&
+        ((cmdline_ok && get_cmdline_value(cmdline, "androidboot.mode", value, sizeof(value)) &&
+          c_strcmp(value, "charger") == 0) ||
+         (bootconfig_ok && get_bootconfig_value(bootconfig, "androidboot.mode", value, sizeof(value)) &&
+          c_strcmp(value, "charger") == 0))) {
+        log_msg("charger mode; starting Lineage init");
+        exec_lineage_init(proc_mounted, sys_mounted, argv, envp);
+    }
+
     if (force_normal) {
         if (has_magisk_first_stage()) {
             log_msg("magisk first stage detected");
