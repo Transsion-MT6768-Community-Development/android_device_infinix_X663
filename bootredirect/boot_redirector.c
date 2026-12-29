@@ -35,6 +35,7 @@ typedef long s64;
 #define SYS_execve 221
 
 #define PAGE_BUDGET 67108864ULL
+#define X663_CMDLINE_MAX (64 * 1024)
 
 struct linux_dirent64 {
     u64 d_ino;
@@ -51,6 +52,7 @@ struct timespec {
 
 static int log_fd = -1;
 static int console_fd = -1;
+static int g_last_read_truncated;
 static u32 g_vendor_major;
 static u32 g_vendor_minor;
 static long g_vendor_mknod_rc;
@@ -268,6 +270,7 @@ static int read_file(const char *path, char *buf, int cap)
 {
     long fd = syscall4(SYS_openat, AT_FDCWD, (long)path, O_RDONLY, 0);
     int total = 0;
+    g_last_read_truncated = 0;
     if (fd < 0)
         return 0;
     while (total < cap - 1) {
@@ -279,6 +282,11 @@ static int read_file(const char *path, char *buf, int cap)
         if (n == 0)
             break;
         total += (int)n;
+    }
+    if (total == cap - 1) {
+        char extra;
+        if (syscall3(SYS_read, fd, (long)&extra, 1) > 0)
+            g_last_read_truncated = 1;
     }
     buf[total] = 0;
     syscall1(SYS_close, fd);
@@ -797,13 +805,20 @@ static int __attribute__((used)) redirector_main(long argc, char **argv, char **
     if (syscall5(SYS_mount, (long)"sysfs", (long)"/sys", (long)"sysfs", 0, 0) == 0)
         sys_mounted = 1;
 
-    char cmdline[8192];
-    char bootconfig[8192];
+    static char cmdline[X663_CMDLINE_MAX];
+    static char bootconfig[X663_CMDLINE_MAX];
     int cmdline_ok = read_file("/proc/cmdline", cmdline, sizeof(cmdline));
+    int cmdline_truncated = g_last_read_truncated;
     int bootconfig_ok = read_file("/proc/bootconfig", bootconfig, sizeof(bootconfig));
+    int bootconfig_truncated = g_last_read_truncated;
 
     if (!cmdline_ok && !bootconfig_ok) {
         log_msg("cannot read kernel command line");
+        exec_lineage_init(proc_mounted, sys_mounted, argv, envp);
+    }
+    if (cmdline_truncated || bootconfig_truncated) {
+        log_num("cmdline/bootconfig truncated at bytes=", X663_CMDLINE_MAX - 1);
+        log_msg("taking safe Lineage init path on truncated cmdline");
         exec_lineage_init(proc_mounted, sys_mounted, argv, envp);
     }
 
