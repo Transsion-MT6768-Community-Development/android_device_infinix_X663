@@ -170,6 +170,10 @@ BOARD_AVB_BOOT_ROLLBACK_INDEX_LOCATION := 3
 
 BOARD_VNDK_VERSION := current
 
+# GApps default (vendor/gapps arm64-13); the effective inheritance is in
+# lineage_X663.mk because product makefiles are parsed before BoardConfig.mk.
+WITH_GAPPS ?= true
+
 # Vendor SELinux policy port
 X663_SEPOLICY_PORT ?= false
 X663_SELINUX_PERMISSIVE ?= false

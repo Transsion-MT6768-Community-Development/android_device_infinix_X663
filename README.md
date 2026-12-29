@@ -46,6 +46,7 @@ git clone https://github.com/Transsion-MT6768-Community-Development/android_devi
     -b crdroid-13 device/infinix/X663
 git clone https://github.com/Transsion-MT6768-Community-Development/android_vendor_infinix_X663 \
     -b crdroid-13 vendor/infinix/X663
+git clone -b arm64-13 https://github.com/Transsion-MT6768-Community-Development/android_vendor_gapps.git vendor/gapps
 
 source build/envsetup.sh
 lunch lineage_X663-userdebug
@@ -57,9 +58,14 @@ this tree under `kernel/`, so no kernel repository is needed. `vendorsetup.sh` r
 `patches/apply.sh` automatically when the build environment is loaded; if a platform
 patch fails to apply, fix or rebase it before building rather than building unpatched.
 
-Builds are GMS-free by default (`WITH_GMS ?= false`). crDroid pulls GMS from
-`vendor/partner_gms` only when `WITH_GMS=true`; that separate repository is not
-included by this device tree.
+Builds include prebuilt BiTGApps Core arm64-13 from `vendor/gapps` by default
+(`WITH_GAPPS ?= true`, also set in `BoardConfig.mk`). Clone
+`android_vendor_gapps` branch `arm64-13` with `git-lfs` installed; disable
+GApps with `WITH_GAPPS=false` (run `mka installclean` when switching an existing
+output tree). crDroid's `WITH_GMS` path (`vendor/partner_gms`) remains off
+(`WITH_GMS ?= false`) because this package is integrated through
+`vendor/gapps`; GApps are for private use and are not redistributable with
+public ROM releases.
 
 ### Virtual A/B compression switch
 

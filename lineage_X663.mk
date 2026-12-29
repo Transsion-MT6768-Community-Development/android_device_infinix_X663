@@ -15,6 +15,14 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 $(call inherit-product, device/infinix/X663/device.mk)
 
+# GApps: prebuilt BiTGApps Core arm64-13 in vendor/gapps
+# (android_vendor_gapps branch arm64-13). Product makefiles are parsed before
+# BoardConfig.mk, so this product-side switch is the effective default.
+WITH_GAPPS ?= true
+ifeq ($(WITH_GAPPS),true)
+$(call inherit-product, vendor/gapps/arm64/arm64-vendor.mk)
+endif
+
 DEVICE_PACKAGE_OVERLAYS += device/infinix/X663/overlay-lineage
 
 PRODUCT_PACKAGES := $(filter-out apns-conf.xml,$(PRODUCT_PACKAGES))
