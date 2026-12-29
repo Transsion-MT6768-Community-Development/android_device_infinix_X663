@@ -90,21 +90,30 @@ from the 31.0 prebuilts:
 | `sdcard_posix_contextmount_type` | `device/lineage/sepolicy/common/private/file.te` (system_ext private; excluded from mixed vendor build, kept for compatibility) |
 
 A static identifier check confirms that the 31.0 platform vendor/reqd_mask
-snapshots, the Lineage `common/dynamic` and `common/vendor` policy, the device
-`sepolicy_compat`/`sepolicy_recovery` policy, and `sepolicy/` reference only
-identifiers available in `prebuilts/api/31.0/public` (plus their own
-declarations and the two compat attributes).
+snapshots, the Lineage `common/dynamic`, `common/vendor` and `common/public`
+policy, the device `sepolicy_compat`/`sepolicy_recovery`/`sepolicy_product`
+policy, and `sepolicy/` reference only identifiers available in
+`prebuilts/api/31.0/public` (plus their own declarations and the two compat
+attributes).
 
-No 31.0 `system_ext` private prebuilt exists. The mixed 31.0 vendor check must
-not apply the 31.0 neverallows to the 33.0 `system_ext` rules, so
-`BoardConfig.mk` points the private input at an empty directory:
+No 31.0 `system_ext` private prebuilt exists, and the 33.0 `system_ext` private
+rules are not part of the mixed vendor build, so `BoardConfig.mk` points the
+private input at an empty directory:
 
 ```make
 BOARD_SYSTEM_EXT_PRIVATE_PREBUILT_DIRS := $(DEVICE_PATH)/sepolicy_compat/empty
 ```
 
-The 33.0 `sepolicy_neverallows` check still compiles the current `system_ext`
-policy and validates it against the 33.0 neverallows.
+The current `system_ext` public rules (via
+`BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS`) and device `sepolicy_product` (via
+`BOARD_PRODUCT_PRIVATE_PREBUILT_DIRS`) are still part of the mixed 31.0 build;
+both were verified 31.0-compatible. The 33.0 `sepolicy_neverallows` check still
+compiles the full current `system_ext` private and public policy and validates
+it against the 33.0 neverallows.
+
+Targeted Android 13 builds on the crDroid build VM (not a full ROM build)
+succeeded for `vendor_sepolicy.cil`, `sepolicy_neverallows_vendor`,
+`sepolicy_neverallows` and `odm_sepolicy.cil` with these inputs.
 
 ## Build-time neverallow assertions
 
@@ -115,8 +124,9 @@ Both checks run in every variant; `SELINUX_IGNORE_NEVERALLOWS` is not set.
   33.0 `-sdcard_posix_contextmount_type` exemption.
 - `sepolicy_neverallows_vendor` (31.0) compiles `BOARD_VENDOR_SEPOLICY_DIRS`
   plus the 31.0 platform vendor prebuilt against `prebuilts/api/31.0`. Its
-  private prebuilt input is empty, so the 33.0 `system_ext` rules are not
-  re-checked against the 31.0 neverallows.
+  `system_ext` private prebuilt input is empty (that policy is not part of the
+  mixed vendor build); the current `system_ext` public and device
+  `sepolicy_product` inputs are included and 31.0-compatible.
 
 `system_suspend` reads the wakeup directories as `sysfs_wakeup`: the seven
 `sepolicy_product/genfs_contexts` lines label them, and AOSP's

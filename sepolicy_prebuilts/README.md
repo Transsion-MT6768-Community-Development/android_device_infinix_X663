@@ -9,9 +9,10 @@ vendor policy:
 - `31.0/vendor` -> `BOARD_PLAT_VENDOR_POLICY`
 - `31.0/reqd_mask` -> `BOARD_REQD_MASK_POLICY`
 
-Both directories are an unmodified snapshot of AOSP `system/sepolicy` at tag
+Both directories are a snapshot of AOSP `system/sepolicy` at tag
 `android-12.0.0_r1` (Apache-2.0), fetched from
-`https://android.googlesource.com/platform/system/sepolicy`:
+`https://android.googlesource.com/platform/system/sepolicy`, with the
+mechanical normalizations noted below:
 
 - `vendor/` from `+archive/refs/tags/android-12.0.0_r1/vendor.tar.gz`
 - `reqd_mask/` from `+archive/refs/tags/android-12.0.0_r1/reqd_mask.tar.gz`
