@@ -57,6 +57,10 @@ this tree under `kernel/`, so no kernel repository is needed. `vendorsetup.sh` r
 `patches/apply.sh` automatically when the build environment is loaded; if a platform
 patch fails to apply, fix or rebase it before building rather than building unpatched.
 
+Builds are GMS-free by default (`WITH_GMS ?= false`). crDroid pulls GMS from
+`vendor/partner_gms` only when `WITH_GMS=true`; that separate repository is not
+included by this device tree.
+
 ### Virtual A/B compression switch
 
 Compressed Virtual A/B snapshots are **on by default** to match stock, with
