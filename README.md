@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ALBINsRAJ2025/android_device_infinix_X663/lineage-19.1/assets/banner.png" width="100%" alt="LineageOS Banner"/>
+  <img src="https://raw.githubusercontent.com/Transsion-MT6768-Community-Development/android_device_infinix_X663/crdroid-13/assets/banner.png" width="100%" alt="crDroid Banner"/>
 </p>
 
 # 📱 Infinix Note 11 X663
 
-**Device tree for the Infinix Note 11 — MediaTek MT6768 / Helio G88 (MT6769H), Android 12.**
+**Device tree for the Infinix Note 11 — MediaTek MT6768 / Helio G88 (MT6769H), crDroid Android 13.**
 
 <p align="center">
   <img src="assets/infinix-note-11-x663-github.png" alt="Infinix Note 11 X663" width="800" style="border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,0.45);" />
@@ -18,41 +18,84 @@
 | --- | --- |
 | **Model** | Infinix Note 11 (X663) |
 | **SoC** | MediaTek MT6768 / Helio G88 (MT6769H) (2× Cortex-A75 + 6× Cortex-A55) |
-| **Display** | 6.7" 1080×2400, 393 dpi, 60 Hz |
+| **Display** | 6.7" 1080×2400, 60 Hz, density 480 |
 | **Stock ROM** | XOS 10.6.0, Android 12, `X663-H6915ABCEFGHIO-S-GL-230918V670` |
-| **Partitions** | Virtual A/B, dynamic (`system`, `system_ext`, `product`, `vendor`) |
+| **Partitions** | Virtual A/B, dynamic (`system`, `system_ext`, `product`, `vendor`, `odm`, `odm_dlkm`, `vendor_dlkm`) |
 | **First API level** | 30 |
 | **Vendor VNDK** | 31 |
+| **Kernel** | Prebuilt `kernel/Image.gz` (no kernel source tree used) |
 
 ## 🚦 Current State / Status
 
-- **Compilation**: **Build completed successfully** — `mka bacon` produces a flashable zip.
-- **Boot Status**: **Boots** on hardware, from this branch (`lineage-19.1-working`), confirmed by the device owner on 2026-12-07.
-- **Working on the device**: camera, RIL, audio, calls, touch, fingerprint, lockscreen, flashlight, and other core features.
-- **Not reported**: features beyond the list above have no explicit test result yet (VoLTE, Bluetooth, Wi-Fi, hotspot, NFC, SD card).
+- **Target**: crDroid Android 13 (`crdroid-13` branch). Android 12 / LineageOS 19.1 is abandoned and no longer built or tested.
+- **Build**: Android 13 build verification is pending on the build VM; the tree is prepared with the Android 13 device/vendor layout and audit fixes.
+- **Recovery**: ROM builds use recovery-as-boot with a custom `/init` redirector; TWRP is a header-v3 `vendor_boot` image.
 
 ## 🔨 Build
 
-Build with the official LineageOS guide, cloning the two repositories into the source tree.
-The prebuilt kernel payload (`Image.gz`, `dtb/`, `dtbo.img`, `defconfig`) ships inside this
-tree under `kernel/`, so no separate kernel repository is needed:
+Build with the crDroid Android 13 manifest, cloning the device and vendor repositories on `crdroid-13`:
 
 ```bash
-mkdir -p ~/android/lineage
-cd ~/android/lineage
+mkdir -p ~/android/crdroid
+cd ~/android/crdroid
 
-repo init -u https://github.com/LineageOS/android.git -b lineage-19.1 --git-lfs
+repo init -u https://github.com/crdroidandroid/android.git -b 13.0 --git-lfs
 repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags
 
-git clone https://github.com/ALBINsRAJ2025/android_device_infinix_X663 \
-    -b lineage-19.1 device/infinix/X663
-git clone https://github.com/ALBINsRAJ2025/android_vendor_infinix_X663 \
-    -b lineage-19.1 vendor/infinix/X663
+git clone https://github.com/Transsion-MT6768-Community-Development/android_device_infinix_X663 \
+    -b crdroid-13 device/infinix/X663
+git clone https://github.com/Transsion-MT6768-Community-Development/android_vendor_infinix_X663 \
+    -b crdroid-13 vendor/infinix/X663
 
 source build/envsetup.sh
 lunch lineage_X663-userdebug
 mka bacon -j$(nproc --all)
 ```
+
+The prebuilt kernel payload (`Image.gz`, `dtb/`, `dtbo.img`, `defconfig`) ships inside
+this tree under `kernel/`, so no kernel repository is needed. `vendorsetup.sh` runs
+`patches/apply.sh` automatically when the build environment is loaded; if a platform
+patch fails to apply, fix or rebase it before building rather than building unpatched.
+
+### Virtual A/B compression test switch
+
+Compressed Virtual A/B snapshots are **off by default** on this prebuilt-kernel port:
+
+```bash
+# Default: plain Virtual A/B without compression retrofit
+mka bacon
+
+# Opt-in test build for the snapuserd compressed-snapshot boot path
+X663_VABC=true mka bacon
+```
+
+## 🧭 Recovery and `vendor_boot` redirector
+
+- Stock boot uses a header-v2 boot image with a `first_stage_ramdisk` (recovery-as-boot).
+- The Lineage recovery ramdisk installs a freestanding C redirector as `/init`, replacing
+  the `/init` symlink. It preserves argv and execs `/system/bin/init` for normal boots.
+- Normal boot is selected by `androidboot.force_normal_boot=1`; offline charger mode
+  (`androidboot.mode=charger`) also goes directly to Lineage init. Magisk-patched boot
+  images are detected and `patch_init_binary()` redirects the init binary to `/data/magiskinit`.
+- For recovery boots, the redirector finds `vendor_boot_<slot>` in sysfs, validates its
+  header-v3 `VNDRBOOT` ramdisk, extracts it to `/twrp_root`, and starts TWRP in a chroot.
+- A boot-attempt counter is stored in `/metadata/x663-twrp-attempts`. Three consecutive
+  failed TWRP hand-offs fall back to Lineage init; TWRP clears the counter once its init
+  reaches `post-fs-data`.
+- The TWRP header-v3 image is flashed to **both** `vendor_boot_a` and `vendor_boot_b`:
+
+```bash
+fastboot flash vendor_boot_a vendor_boot.img
+fastboot flash vendor_boot_b vendor_boot.img
+```
+
+`vendor_boot` is intentionally not listed in `AB_OTA_PARTITIONS`, so OTA payloads do
+not overwrite the TWRP carrier.
+
+## ⚠️ Development keys and recovery ADB
+
+Development builds use AOSP public test keys for AVB and leave recovery ADB open.
+That is acceptable for bring-up only; sign public release builds with project-owned keys.
 
 ## ⚖️ Licensing
 
