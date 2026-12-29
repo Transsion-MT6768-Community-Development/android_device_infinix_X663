@@ -1,0 +1,12 @@
+diff --git a/install/install.cpp b/install/install.cpp
+index 3a23eba..97480e8 100644
+--- a/install/install.cpp
++++ b/install/install.cpp
+@@ -298,6 +298,7 @@ bool SetUpAbUpdateCommands(const std::string& package, ZipArchiveHandle zip, int
+     android::base::StringPrintf("--offset=%ld", payload_offset),
+     "--headers=" + std::string(payload_properties.begin(), payload_properties.end()),
+     android::base::StringPrintf("--status_fd=%d", status_fd),
++    "--active_slot",
+   };
+   return true;
+ }

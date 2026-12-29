@@ -1,0 +1,639 @@
+diff --git a/aosp/dynamic_partition_control_android.cc b/aosp/dynamic_partition_control_android.cc
+index 4ee3fb1..bf759d8 100644
+--- a/aosp/dynamic_partition_control_android.cc
++++ b/aosp/dynamic_partition_control_android.cc
+@@ -194,12 +194,14 @@ bool DynamicPartitionControlAndroid::MapPartitionInternal(
+   };
+   bool success = false;
+   if (GetVirtualAbFeatureFlag().IsEnabled() && target_supports_snapshot_ &&
+-      force_writable && ExpectMetadataMounted()) {
++      force_writable && ExpectMetadataMounted() && !active_slot_overwrite_) {
+     // Only target partitions are mapped with force_writable. On Virtual
+     // A/B devices, target partitions may overlap with source partitions, so
+     // they must be mapped with snapshot.
+     // One exception is when /metadata is not mounted. Fallback to
+     // CreateLogicalPartition as snapshots are not created in the first place.
++    // Another exception is an active-slot in-place overwrite, which has no
++    // snapshots and replaces the active partitions in place.
+     params.timeout_ms = kMapSnapshotTimeout;
+     success = snapshot_->MapUpdateSnapshot(params, path);
+   } else {
+@@ -275,9 +277,13 @@ bool DynamicPartitionControlAndroid::UnmapPartitionOnDeviceMapper(
+     bool success = DestroyLogicalPartition(target_partition_name);
+ 
+     // On a Virtual A/B device, |target_partition_name| may be a leftover from
+-    // a paused update. Clean up any underlying devices.
+-    if (ExpectMetadataMounted()) {
++    // a paused update. Clean up any underlying devices. In an active-slot
++    // in-place overwrite there are no update snapshots, so skip that cleanup.
++    if (ExpectMetadataMounted() && !active_slot_overwrite_) {
+       success &= snapshot_->UnmapUpdateSnapshot(target_partition_name);
++    } else if (ExpectMetadataMounted()) {
++      LOG(INFO) << "Skip UnmapUpdateSnapshot(" << target_partition_name
++                << ") in active-slot overwrite mode.";
+     } else {
+       LOG(INFO) << "Skip UnmapUpdateSnapshot(" << target_partition_name
+                 << ") because metadata is not mounted";
+@@ -296,7 +302,9 @@ bool DynamicPartitionControlAndroid::UnmapPartitionOnDeviceMapper(
+ }
+ 
+ bool DynamicPartitionControlAndroid::UnmapAllPartitions() {
+-  snapshot_->UnmapAllSnapshots();
++  if (!active_slot_overwrite_) {
++    snapshot_->UnmapAllSnapshots();
++  }
+   if (mapped_devices_.empty()) {
+     return false;
+   }
+@@ -451,6 +459,13 @@ bool DynamicPartitionControlAndroid::PreparePartitionsForUpdate(
+   if (required_size != nullptr) {
+     *required_size = 0;
+   }
++  if (active_slot_overwrite_ && source_slot != target_slot) {
++    LOG(ERROR) << "Active-slot overwrite requires source slot == target slot "
++               << "(got "
++               << BootControlInterface::SlotName(source_slot) << " -> "
++               << BootControlInterface::SlotName(target_slot) << ").";
++    return false;
++  }
+ 
+   if (fs_mgr_overlayfs_is_setup()) {
+     // Non DAP devices can use overlayfs as well.
+@@ -466,18 +481,20 @@ bool DynamicPartitionControlAndroid::PreparePartitionsForUpdate(
+   TEST_AND_RETURN_FALSE(EnsureMetadataMounted() || IsRecovery());
+ 
+   if (update) {
+-    TEST_AND_RETURN_FALSE(EraseSystemOtherAvbFooter(source_slot, target_slot));
++    // In active-slot in-place overwrite the target is the running system's own
++    // slot. Erasing the AVB footer of that partition here would leave the
++    // running system unbootable if the update later fails, and the footer is
++    // rewritten by FilesystemVerifierAction (write_verity) after the payload is
++    // installed. So skip the erase in active-slot mode.
++    if (!(source_slot == target_slot)) {
++      TEST_AND_RETURN_FALSE(EraseSystemOtherAvbFooter(source_slot, target_slot));
++    }
+   }
+ 
+   if (!GetDynamicPartitionsFeatureFlag().IsEnabled()) {
+     return true;
+   }
+ 
+-  if (target_slot == source_slot) {
+-    LOG(ERROR) << "Cannot call PreparePartitionsForUpdate on current slot.";
+-    return false;
+-  }
+-
+   if (!SetTargetBuildVars(manifest)) {
+     return false;
+   }
+@@ -485,6 +502,24 @@ bool DynamicPartitionControlAndroid::PreparePartitionsForUpdate(
+     list.clear();
+   }
+ 
++  if (target_slot == source_slot) {
++    if (!active_slot_overwrite_) {
++      LOG(ERROR) << "Cannot call PreparePartitionsForUpdate on current slot.";
++      return false;
++    }
++    if (!IsRecovery()) {
++      // Active-slot mode never uses snapshots, so it is safe even if the tool
++      // was built without the recovery constant; log it for diagnosis.
++      LOG(WARNING) << "Active-slot overwrite with IsRecovery()=false.";
++    }
++    LOG(INFO) << "Active-slot overwrite detected for slot "
++              << BootControlInterface::SlotName(target_slot);
++    if (!is_target_dynamic_ || !update) {
++      return true;
++    }
++    return PrepareActiveSlotForUpdate(target_slot, manifest, required_size);
++  }
++
+   // Although the current build supports dynamic partitions, the given payload
+   // doesn't use it for target partitions. This could happen when applying a
+   // retrofit update. Skip updating the partition metadata for the target slot.
+@@ -808,6 +843,81 @@ bool DynamicPartitionControlAndroid::EraseSystemOtherAvbFooter(
+   return ret;
+ }
+ 
++bool DynamicPartitionControlAndroid::PrepareActiveSlotForUpdate(
++    uint32_t current_slot,
++    const DeltaArchiveManifest& manifest,
++    uint64_t* required_size) {
++  if (required_size != nullptr) {
++    *required_size = 0;
++  }
++
++  if (manifest.partial_update() ||
++      std::any_of(manifest.partitions().begin(),
++                  manifest.partitions().end(),
++                  [](const auto& p) { return p.has_old_partition_info(); })) {
++    LOG(ERROR) << "Refusing to apply an incremental or partial payload to the "
++               << "active slot: active-slot overwrite only supports full "
++               << "payloads.";
++    return false;
++  }
++
++  std::string device_dir_str;
++  TEST_AND_RETURN_FALSE(GetDeviceDir(&device_dir_str));
++  base::FilePath device_dir(device_dir_str);
++  auto super_device =
++      device_dir.Append(GetSuperPartitionName(current_slot)).value();
++
++  // Load the ACTIVE slot's own metadata directly (plain New, not NewForUpdate):
++  // there is no target slot to update-from, and we want the full current
++  // metadata including any default-group partitions such as product_a /
++  // system_ext_a on this device.
++  auto builder = LoadMetadataBuilder(super_device, current_slot);
++  if (builder == nullptr) {
++    LOG(ERROR) << "No metadata in active slot "
++               << BootControlInterface::SlotName(current_slot);
++    return false;
++  }
++
++  const std::string active_suffix = SlotSuffixForSlotNumber(current_slot);
++
++  // An earlier sideload or OTA can leave Virtual A/B snapshot state behind in
++  // /metadata/ota. First-stage init would overlay those stale snapshots on top
++  // of the partitions written below, so cancel it first. CancelUpdate() fails
++  // during an unfinished merge, which correctly aborts the install.
++  if (GetVirtualAbFeatureFlag().IsEnabled() && ExpectMetadataMounted()) {
++    TEST_AND_RETURN_FALSE(snapshot_->CancelUpdate());
++  }
++
++  // Unmap and drop every active-slot logical partition from every group,
++  // including partitions in the non-removable "default" group (product_a and
++  // system_ext_a on this device). DeleteGroupsWithSuffix cannot remove the
++  // default group, so those partitions would otherwise survive and collide
++  // when UpdatePartitionMetadata re-adds them under the payload's group.
++  std::vector<std::string> active_partitions;
++  for (const auto& group_name : builder->ListGroups()) {
++    for (const auto& partition : builder->ListPartitionsInGroup(group_name)) {
++      if (base::EndsWith(partition->name(), active_suffix,
++                         base::CompareCase::SENSITIVE)) {
++        active_partitions.push_back(std::string(partition->name()));
++      }
++    }
++  }
++  for (const auto& partition_name : active_partitions) {
++    TEST_AND_RETURN_FALSE(UnmapPartitionOnDeviceMapper(partition_name));
++    builder->RemovePartition(partition_name);
++  }
++  DeleteGroupsWithSuffix(builder.get(), active_suffix);
++
++  TEST_AND_RETURN_FALSE(UpdatePartitionMetadata(
++      builder.get(), current_slot, manifest,
++      /*active_slot_overwrite=*/true));
++
++  // Store the new metadata back into the ACTIVE slot's super partition.
++  auto target_device =
++      device_dir.Append(GetSuperPartitionName(current_slot)).value();
++  return StoreMetadata(target_device, builder.get(), current_slot);
++}
++
+ bool DynamicPartitionControlAndroid::PrepareDynamicPartitionsForUpdate(
+     uint32_t source_slot,
+     uint32_t target_slot,
+@@ -899,7 +1009,8 @@ DynamicPartitionControlAndroid::GetSpaceLimit(bool use_snapshot) {
+ bool DynamicPartitionControlAndroid::CheckSuperPartitionAllocatableSpace(
+     android::fs_mgr::MetadataBuilder* builder,
+     const DeltaArchiveManifest& manifest,
+-    bool use_snapshot) {
++    bool use_snapshot,
++    bool force_full_space) {
+   uint64_t sum_groups = 0;
+   for (const auto& group : manifest.dynamic_partition_metadata().groups()) {
+     sum_groups += group.size();
+@@ -910,6 +1021,17 @@ bool DynamicPartitionControlAndroid::CheckSuperPartitionAllocatableSpace(
+   constexpr const char* fmt =
+       "The maximum size of all groups for the target slot (%" PRIu64
+       ") has exceeded %sallocatable space for dynamic partitions %" PRIu64 ".";
++  // An active-slot in-place overwrite replaces the active slot's existing
++  // groups instead of adding a second slot beside them, so only total super
++  // capacity applies. This must not depend on IsRecovery(), which is a
++  // compile-time constant that can be false in a recovery-built tool.
++  if (force_full_space) {
++    if (sum_groups > full_space) {
++      LOG(ERROR) << StringPrintf(fmt, sum_groups, "", full_space);
++      return false;
++    }
++    return true;
++  }
+   switch (GetSpaceLimit(use_snapshot)) {
+     case SpaceLimit::ERROR_IF_EXCEEDED_HALF_OF_SUPER: {
+       if (sum_groups > half_space) {
+@@ -986,17 +1108,22 @@ std::string DynamicPartitionControlAndroid::GetSuperPartitionName(
+ bool DynamicPartitionControlAndroid::UpdatePartitionMetadata(
+     MetadataBuilder* builder,
+     uint32_t target_slot,
+-    const DeltaArchiveManifest& manifest) {
++    const DeltaArchiveManifest& manifest,
++    bool active_slot_overwrite) {
+   // Check preconditions.
+   if (GetVirtualAbFeatureFlag().IsEnabled()) {
+-    CHECK(!target_supports_snapshot_ || IsRecovery())
+-        << "Must use snapshot on VAB device when target build supports VAB and "
+-           "not sideloading.";
+-    LOG_IF(INFO, !target_supports_snapshot_)
+-        << "Not using snapshot on VAB device because target build does not "
+-           "support snapshot. Secondary or downgrade OTA?";
+-    LOG_IF(INFO, IsRecovery())
+-        << "Not using snapshot on VAB device because sideloading.";
++    if (active_slot_overwrite) {
++      LOG(INFO) << "Active-slot overwrite: snapshots are not used.";
++    } else {
++      CHECK(!target_supports_snapshot_ || IsRecovery())
++          << "Must use snapshot on VAB device when target build supports VAB "
++             "and not sideloading.";
++      LOG_IF(INFO, !target_supports_snapshot_)
++          << "Not using snapshot on VAB device because target build does not "
++             "support snapshot. Secondary or downgrade OTA?";
++      LOG_IF(INFO, IsRecovery())
++          << "Not using snapshot on VAB device because sideloading.";
++    }
+   }
+ 
+   // If applying downgrade from Virtual A/B to non-Virtual A/B, the left-over
+@@ -1007,8 +1134,8 @@ bool DynamicPartitionControlAndroid::UpdatePartitionMetadata(
+   const std::string target_suffix = SlotSuffixForSlotNumber(target_slot);
+   DeleteGroupsWithSuffix(builder, target_suffix);
+ 
+-  TEST_AND_RETURN_FALSE(
+-      CheckSuperPartitionAllocatableSpace(builder, manifest, false));
++  TEST_AND_RETURN_FALSE(CheckSuperPartitionAllocatableSpace(
++      builder, manifest, false, active_slot_overwrite));
+ 
+   // name of partition(e.g. "system") -> size in bytes
+   std::map<std::string, uint64_t> partition_sizes;
+@@ -1235,6 +1362,8 @@ DynamicPartitionControlAndroid::GetDynamicPartitionDevice(
+   }
+ 
+   bool force_writable = (slot != current_slot) && !not_in_payload;
++  if (active_slot_overwrite_ && slot == current_slot)
++    force_writable = true;
+   if (MapPartitionOnDeviceMapper(
+           super_device, partition_name_suffix, slot, force_writable, device)) {
+     return DynamicPartitionDeviceStatus::SUCCESS;
+@@ -1499,6 +1628,9 @@ bool DynamicPartitionControlAndroid::IsDynamicPartition(
+ }
+ 
+ bool DynamicPartitionControlAndroid::UpdateUsesSnapshotCompression() {
++  if (active_slot_overwrite_) {
++    return false;
++  }
+   return GetVirtualAbFeatureFlag().IsEnabled() &&
+          snapshot_->UpdateUsesCompression();
+ }
+diff --git a/aosp/dynamic_partition_control_android.h b/aosp/dynamic_partition_control_android.h
+index 92761d2..8c1b166 100644
+--- a/aosp/dynamic_partition_control_android.h
++++ b/aosp/dynamic_partition_control_android.h
+@@ -50,6 +50,12 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
+                          InstallOperation* optimized) override;
+   void Cleanup() override;
+ 
++  // When true, GetPartitionDevice force-maps the (current) slot's dynamic
++  // partitions writable so an in-place active-slot overwrite can replace them.
++  void SetActiveSlotOverwrite(bool active) override {
++    active_slot_overwrite_ = active;
++  }
++
+   bool PreparePartitionsForUpdate(uint32_t source_slot,
+                                   uint32_t target_slot,
+                                   const DeltaArchiveManifest& manifest,
+@@ -230,6 +236,14 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
+       const DeltaArchiveManifest& manifest,
+       bool delete_source);
+ 
++  // Active-slot in-place overwrite: rewrite the metadata of the currently
++  // active slot and replace its dynamic partitions in place. Full payloads
++  // only; snapshots are not used and the slot is not switched.
++  virtual bool PrepareActiveSlotForUpdate(
++      uint32_t current_slot,
++      const DeltaArchiveManifest& manifest,
++      uint64_t* required_size);
++
+   void SetSourceSlot(uint32_t slot) { source_slot_ = slot; }
+   void SetTargetSlot(uint32_t slot) { target_slot_ = slot; }
+ 
+@@ -250,7 +264,8 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
+   //   be created.
+   bool UpdatePartitionMetadata(android::fs_mgr::MetadataBuilder* builder,
+                                uint32_t target_slot,
+-                               const DeltaArchiveManifest& manifest);
++                               const DeltaArchiveManifest& manifest,
++                               bool active_slot_overwrite = false);
+ 
+   // Helper for PreparePartitionsForUpdate. Used for snapshotted partitions
+   // for Virtual A/B update.
+@@ -276,7 +291,8 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
+   bool CheckSuperPartitionAllocatableSpace(
+       android::fs_mgr::MetadataBuilder* builder,
+       const DeltaArchiveManifest& manifest,
+-      bool use_snapshot);
++      bool use_snapshot,
++      bool force_full_space = false);
+ 
+   enum class DynamicPartitionDeviceStatus {
+     SUCCESS,
+@@ -350,6 +366,7 @@ class DynamicPartitionControlAndroid : public DynamicPartitionControlInterface {
+ 
+   uint32_t source_slot_ = UINT32_MAX;
+   uint32_t target_slot_ = UINT32_MAX;
++  bool active_slot_overwrite_ = false;
+   // We assume that there's only 2 slots, A and B. This assumption is unlikely
+   // to change in the future. And certaintly won't change at runtime.
+   std::array<std::vector<std::string>, 2> dynamic_partition_list_{};
+diff --git a/aosp/sideload_main.cc b/aosp/sideload_main.cc
+index bf015c9..8eea0ba 100644
+--- a/aosp/sideload_main.cc
++++ b/aosp/sideload_main.cc
+@@ -124,7 +124,8 @@ bool ApplyUpdatePayload(const string& payload,
+                         int64_t payload_offset,
+                         int64_t payload_size,
+                         const vector<string>& headers,
+-                        int64_t status_fd) {
++                        int64_t status_fd,
++                        bool active_slot) {
+   brillo::BaseMessageLoop loop;
+   loop.SetAsCurrent();
+ 
+@@ -160,6 +161,8 @@ bool ApplyUpdatePayload(const string& payload,
+                                           hardware.get(),
+                                           nullptr);
+   update_attempter.Init();
++  if (active_slot)
++    update_attempter.SetActiveSlotMode(true);
+ 
+   TEST_AND_RETURN_FALSE(update_attempter.ApplyPayload(
+       payload, payload_offset, payload_size, headers, nullptr));
+@@ -185,6 +188,11 @@ int main(int argc, char** argv) {
+                 "",
+                 "A list of key-value pairs, one element of the list per line.");
+   DEFINE_int64(status_fd, -1, "A file descriptor to notify the update status.");
++  DEFINE_bool(active_slot,
++              false,
++              "Apply the payload in place to the currently active slot "
++              "(source_slot == target_slot == current slot). Full payloads "
++              "only; no slot switch or snapshots.");
+ 
+   chromeos_update_engine::Terminator::Init();
+   chromeos_update_engine::SetupLogging(true /* stderr */, false /* file */);
+@@ -198,8 +206,10 @@ int main(int argc, char** argv) {
+   vector<string> headers = base::SplitString(
+       FLAGS_headers, "\n", base::KEEP_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
+ 
+-  if (!chromeos_update_engine::ApplyUpdatePayload(
+-          FLAGS_payload, FLAGS_offset, FLAGS_size, headers, FLAGS_status_fd))
++  if (!chromeos_update_engine::ApplyUpdatePayload(FLAGS_payload, FLAGS_offset,
++                                                  FLAGS_size, headers,
++                                                  FLAGS_status_fd,
++                                                  FLAGS_active_slot))
+     return 1;
+ 
+   return 0;
+diff --git a/aosp/update_attempter_android.cc b/aosp/update_attempter_android.cc
+index 76e37cc..2ba5b11 100644
+--- a/aosp/update_attempter_android.cc
++++ b/aosp/update_attempter_android.cc
+@@ -283,11 +283,30 @@ bool UpdateAttempterAndroid::ApplyPayload(
+   install_plan_.source_slot = GetCurrentSlot();
+   install_plan_.target_slot = GetTargetSlot();
+ 
++  install_plan_.active_slot_overwrite = active_slot_mode_;
++  if (active_slot_mode_) {
++    // In-place active-slot overwrite: source == target == current slot and the
++    // slot must not be switched. The payload must be full because incremental
++    // updates are defined as a delta from the current slot and cannot be
++    // applied in place without snapshots.
++    if (install_plan_.is_resume) {
++      return LogAndSetError(
++          error,
++          FROM_HERE,
++          "Cannot resume an active-slot overwrite in place (no snapshots are "
++          "used).");
++    }
++  }
++
+   install_plan_.powerwash_required =
+       GetHeaderAsBool(headers[kPayloadPropertyPowerwash], false);
+ 
+   install_plan_.switch_slot_on_reboot =
+       GetHeaderAsBool(headers[kPayloadPropertySwitchSlotOnReboot], true);
++  if (active_slot_mode_) {
++    // An in-place active-slot overwrite must never switch slots.
++    install_plan_.switch_slot_on_reboot = false;
++  }
+ 
+   install_plan_.run_post_install =
+       GetHeaderAsBool(headers[kPayloadPropertyRunPostInstall], true);
+@@ -810,6 +829,11 @@ void UpdateAttempterAndroid::BuildUpdateActions(HttpFetcher* fetcher) {
+   filesystem_verifier_action->set_delegate(this);
+   postinstall_runner_action->set_delegate(this);
+ 
++  // Propagate the active-slot overwrite mode to the dynamic partition control
++  // so partition lookups force-writable mappings for the active slot.
++  boot_control_->GetDynamicPartitionControl()->SetActiveSlotOverwrite(
++      install_plan_.active_slot_overwrite);
++
+   // Bond them together. We have to use the leaf-types when calling
+   // BondActions().
+   BondActions(install_plan_action.get(), download_action.get());
+@@ -1088,6 +1112,8 @@ BootControlInterface::Slot UpdateAttempterAndroid::GetCurrentSlot() const {
+ }
+ 
+ BootControlInterface::Slot UpdateAttempterAndroid::GetTargetSlot() const {
++  if (active_slot_mode_)
++    return GetCurrentSlot();
+   return GetCurrentSlot() == 0 ? 1 : 0;
+ }
+ 
+@@ -1118,6 +1144,28 @@ uint64_t UpdateAttempterAndroid::AllocateSpaceForPayload(
+     apex_size_required = *result;
+   }
+ 
++  if (active_slot_mode_ &&
++      (manifest.partial_update() ||
++       std::any_of(manifest.partitions().begin(),
++                   manifest.partitions().end(),
++                   [](const auto& p) {
++                     return p.has_old_partition_info();
++                   }))) {
++    LOG(ERROR) << "Refusing to apply an incremental or partial payload to the "
++               << "active slot: active-slot overwrite only supports full "
++               << "payloads.";
++    if (error) {
++      brillo::Error::AddTo(
++          error,
++          FROM_HERE,
++          "update_engine",
++          kGenericError,
++          "incremental or partial payloads cannot be applied to the active "
++          "slot in place");
++    }
++    return 0;
++  }
++
+   string payload_id = GetPayloadId(headers);
+   uint64_t required_size = 0;
+   if (!DeltaPerformer::PreparePartitionsForUpdate(prefs_,
+diff --git a/aosp/update_attempter_android.h b/aosp/update_attempter_android.h
+index 4c5c70b..adf4a4d 100644
+--- a/aosp/update_attempter_android.h
++++ b/aosp/update_attempter_android.h
+@@ -72,6 +72,15 @@ class UpdateAttempterAndroid
+   // Further initialization to be done post construction.
+   void Init();
+ 
++  // Selects the install mode. When |active_slot_mode| is true, the payload is
++  // applied in place to the currently active slot instead of the inactive one:
++  // source_slot == target_slot == current slot, no slot switch, no snapshots,
++  // full payloads only. It is used by recovery flashing paths that must install
++  // the ROM on the active slot.
++  void SetActiveSlotMode(bool active_slot_mode) {
++    active_slot_mode_ = active_slot_mode;
++  }
++
+   // ServiceDelegateAndroidInterface overrides.
+   bool ApplyPayload(const std::string& payload_url,
+                     int64_t payload_offset,
+@@ -143,6 +152,11 @@ class UpdateAttempterAndroid
+  private:
+   friend class UpdateAttempterAndroidTest;
+ 
++  // When true, ApplyPayload uses the active slot in place: source_slot ==
++  // target_slot == current slot, no snapshots and no slot switch. Only full
++  // payloads are allowed.
++  bool active_slot_mode_{false};
++
+   // Return |true| only if slot switched successfully after an OTA reboot.
+   // This will return |false| if an downgrade OTA is applied. Because after a
+   // downgrade OTA, we wipe /data, and there's no way for update_engine to
+@@ -216,7 +230,8 @@ class UpdateAttempterAndroid
+   //   |kPrefsUpdateBootTimestampStart|
+   void ClearMetricsPrefs();
+ 
+-  // Return source and target slots for update.
++  // Return source and target slots for update. In active-slot overwrite mode
++  // the target is the current slot so the payload is written in place.
+   BootControlInterface::Slot GetCurrentSlot() const;
+   BootControlInterface::Slot GetTargetSlot() const;
+ 
+diff --git a/common/dynamic_partition_control_interface.h b/common/dynamic_partition_control_interface.h
+index 2c01b1a..e2aa52c 100644
+--- a/common/dynamic_partition_control_interface.h
++++ b/common/dynamic_partition_control_interface.h
+@@ -91,6 +91,11 @@ class DynamicPartitionControlInterface {
+   // Do necessary cleanups before destroying the object.
+   virtual void Cleanup() = 0;
+ 
++  // Selects active-slot in-place overwrite mode: PreparePartitionsForUpdate
++  // with source_slot == target_slot rewrites the active slot's own metadata
++  // and replaces its partitions in place, without snapshots or a slot switch.
++  virtual void SetActiveSlotOverwrite(bool active) {}
++
+   // Prepare all partitions for an update specified in |manifest|.
+   // This is needed before calling MapPartitionOnDeviceMapper(), otherwise the
+   // device would be mapped in an inconsistent way.
+diff --git a/download_action.cc b/download_action.cc
+index 0358569..b15a48f 100644
+--- a/download_action.cc
++++ b/download_action.cc
+@@ -83,11 +83,17 @@ void DownloadAction::PerformAction() {
+   if (!payload_)
+     payload_ = &install_plan_.payloads[0];
+ 
+-  LOG(INFO) << "Marking new slot as unbootable";
+-  if (!boot_control_->MarkSlotUnbootable(install_plan_.target_slot)) {
+-    LOG(WARNING) << "Unable to mark new slot "
+-                 << BootControlInterface::SlotName(install_plan_.target_slot)
+-                 << ". Proceeding with the update anyway.";
++  if (!install_plan_.active_slot_overwrite) {
++    LOG(INFO) << "Marking new slot as unbootable";
++    if (!boot_control_->MarkSlotUnbootable(install_plan_.target_slot)) {
++      LOG(WARNING) << "Unable to mark new slot "
++                   << BootControlInterface::SlotName(install_plan_.target_slot)
++                   << ". Proceeding with the update anyway.";
++    }
++  } else {
++    LOG(INFO) << "Active-slot overwrite: not marking the active slot "
++              << BootControlInterface::SlotName(install_plan_.target_slot)
++              << " as unbootable (it is the running slot).";
+   }
+ 
+   StartDownloading();
+diff --git a/payload_consumer/delta_performer.cc b/payload_consumer/delta_performer.cc
+index c88682b..f99d3c8 100644
+--- a/payload_consumer/delta_performer.cc
++++ b/payload_consumer/delta_performer.cc
+@@ -635,6 +635,20 @@ bool DeltaPerformer::ParseManifestPartitions(ErrorCode* error) {
+   partitions_.assign(manifest_.partitions().begin(),
+                      manifest_.partitions().end());
+ 
++  // Active-slot in-place overwrite replaces the running slot's partitions with
++  // no snapshots and cannot read a delta base from the same slot while
++  // overwriting it. Only full payloads are allowed.
++  if (install_plan_->active_slot_overwrite &&
++      (manifest_.partial_update() ||
++       std::any_of(partitions_.begin(), partitions_.end(),
++                   [](const auto& p) { return p.has_old_partition_info(); }))) {
++    LOG(ERROR) << "Refusing to apply an incremental or partial payload to the "
++               << "active slot: active-slot overwrite only supports full "
++               << "payloads.";
++    *error = ErrorCode::kInstallDeviceOpenError;
++    return false;
++  }
++
+   // For VAB and partial updates, the partition preparation will copy the
+   // dynamic partitions metadata to the target metadata slot, and rename the
+   // slot suffix of the partitions in the metadata.
+diff --git a/payload_consumer/install_plan.cc b/payload_consumer/install_plan.cc
+index 91eb53b..f7a35cd 100644
+--- a/payload_consumer/install_plan.cc
++++ b/payload_consumer/install_plan.cc
+@@ -99,6 +99,7 @@ string InstallPlan::ToString() const {
+           {"hash_checks_mandatory", utils::ToString(hash_checks_mandatory)},
+           {"powerwash_required", utils::ToString(powerwash_required)},
+           {"switch_slot_on_reboot", utils::ToString(switch_slot_on_reboot)},
++          {"active_slot_overwrite", utils::ToString(active_slot_overwrite)},
+           {"run_post_install", utils::ToString(run_post_install)},
+           {"is_rollback", utils::ToString(is_rollback)},
+           {"rollback_data_save_requested",
+diff --git a/payload_consumer/install_plan.h b/payload_consumer/install_plan.h
+index 883aa60..9746978 100644
+--- a/payload_consumer/install_plan.h
++++ b/payload_consumer/install_plan.h
+@@ -173,6 +173,15 @@ struct InstallPlan {
+   // False otherwise.
+   bool switch_slot_on_reboot{true};
+ 
++  // True when this update is an in-place full-ROM overwrite of the currently
++  // active slot. In this mode |source_slot| == |target_slot| == current slot,
++  // the payload replaces the active partitions in place, snapshots are not
++  // used and the slot is not switched. The payload must be a full payload.
++  // This is used by recovery flashing paths that must install the ROM on the
++  // active slot (for example when the inactive slot is not provisioned or is
++  // unbootable).
++  bool active_slot_overwrite{false};
++
+   // True if the update should run its post-install step.
+   // False otherwise.
+   bool run_post_install{true};
+diff --git a/payload_consumer/postinstall_runner_action.cc b/payload_consumer/postinstall_runner_action.cc
+index 5a089d2..9497d3c 100644
+--- a/payload_consumer/postinstall_runner_action.cc
++++ b/payload_consumer/postinstall_runner_action.cc
+@@ -513,6 +513,14 @@ void PostinstallRunnerAction::CompletePostinstall(ErrorCode error_code) {
+         // Sets the vbmeta digest for the other slot to boot into.
+         hardware_->SetVbmetaDigestForInactiveSlot(false);
+       }
++    } else if (install_plan_.active_slot_overwrite) {
++      // Active-slot in-place overwrite: the payload already replaced the
++      // active partitions and their metadata. Do not switch slots, do not
++      // schedule a warm reset and do not touch the inactive slot's vbmeta.
++      LOG(INFO) << "Active-slot overwrite complete; active slot "
++                << BootControlInterface::SlotName(
++                       install_plan_.target_slot)
++                << " will be used on reboot (no slot switch).";
+     } else {
+       error_code = ErrorCode::kUpdatedButNotActive;
+     }
