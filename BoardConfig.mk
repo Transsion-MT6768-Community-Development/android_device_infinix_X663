@@ -85,6 +85,9 @@ BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_PRODUCTIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_VENDORIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_ODM_DLKMIMAGE_FILE_SYSTEM_TYPE := ext4
+BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_USERDATAIMAGE_FILE_SYSTEM_TYPE := f2fs
 
 TARGET_USERIMAGES_USE_EXT4 := true
@@ -97,6 +100,9 @@ TARGET_FLATTEN_APEX := false
 TARGET_COPY_OUT_VENDOR := vendor
 TARGET_COPY_OUT_PRODUCT := product
 TARGET_COPY_OUT_SYSTEM_EXT := system_ext
+TARGET_COPY_OUT_ODM := odm
+TARGET_COPY_OUT_ODM_DLKM := odm_dlkm
+TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
 
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
 BUILD_BROKEN_VINTF_PRODUCT_COPY_FILES := true
@@ -112,7 +118,10 @@ BOARD_MAIN_PARTITION_LIST := \
     system \
     system_ext \
     product \
-    vendor
+    vendor \
+    odm \
+    odm_dlkm \
+    vendor_dlkm
 
 BOARD_USES_METADATA_PARTITION := true
 
@@ -138,6 +147,9 @@ AB_OTA_PARTITIONS := \
     product \
     system \
     system_ext \
+    odm \
+    odm_dlkm \
+    vendor_dlkm \
     vbmeta_system \
     vbmeta_vendor \
     vendor
