@@ -3,7 +3,7 @@
 # Vendor properties for Infinix Note 11
 
 debug.mtk_tflite.target_nnapi=29
-init.userspace_reboot.is_supported=true
+init.userspace_reboot.is_supported=false
 persist.vendor.camera3.pipeline.bufnum.base.imgo=4
 persist.vendor.camera3.pipeline.bufnum.base.lcso=4
 persist.vendor.camera3.pipeline.bufnum.base.rrzo=4
