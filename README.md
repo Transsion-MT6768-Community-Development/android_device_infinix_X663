@@ -57,16 +57,17 @@ this tree under `kernel/`, so no kernel repository is needed. `vendorsetup.sh` r
 `patches/apply.sh` automatically when the build environment is loaded; if a platform
 patch fails to apply, fix or rebase it before building rather than building unpatched.
 
-### Virtual A/B compression test switch
+### Virtual A/B compression switch
 
-Compressed Virtual A/B snapshots are **off by default** on this prebuilt-kernel port:
+Compressed Virtual A/B snapshots are **on by default** to match stock, with
+userspace snapshots enabled and without io_uring:
 
 ```bash
-# Default: plain Virtual A/B without compression retrofit
+# Default: compressed Virtual A/B (stock behavior)
 mka bacon
 
-# Opt-in test build for the snapuserd compressed-snapshot boot path
-X663_VABC=true mka bacon
+# Debug build: plain Virtual A/B without compression retrofit
+X663_VABC=false mka bacon
 ```
 
 ## 🧭 Recovery and `vendor_boot` redirector

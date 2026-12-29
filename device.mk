@@ -27,12 +27,13 @@ DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := true
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch.mk)
-# Compressed Virtual A/B snapshots are opt-in until the snapuserd boot path
-# is validated on the stock prebuilt kernel. Build a test image with
-# X663_VABC=true to exercise compression.
-X663_VABC ?= false
+# Match stock compressed Virtual A/B with userspace snapshots. The stock kernel
+# has no io_uring, so that property stays unset. Use X663_VABC=false to build
+# without compression for debugging.
+X663_VABC ?= true
 ifeq ($(X663_VABC),true)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression_retrofit.mk)
+PRODUCT_VENDOR_PROPERTIES += ro.virtual_ab.userspace.snapshots.enabled=true
 else
 PRODUCT_VIRTUAL_AB_COMPRESSION := false
 endif
