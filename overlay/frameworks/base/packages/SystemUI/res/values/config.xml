@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright (C) 2026 ALBINsRAJ2025 -->
+<!-- SystemUI resource overlay for the Infinix Note 11 (X663). -->
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!-- crDroid SystemUI feature configuration (SystemUI cr_config.xml) -->
+    <!-- mtktscpu is thermal_zone3 (mtktsbattery, mtktsAP, mtktsbtsmdpa
+         register first in the stock kernel) and reports millidegrees Celsius. -->
+    <string name="config_cpuTempSensor" translatable="false">/sys/class/thermal/thermal_zone3/temp</string>
+    <integer name="config_cpuTempDivider" translatable="false">1000</integer>
+
+    <!-- Charging current from the battery HAL is reported in microamps. -->
+    <integer name="config_currentInfoDivider" translatable="false">1000</integer>
+
+    <!-- Fixed 60 Hz display; no refresh-rate tile. -->
+    <bool name="config_showRefreshRateQsTile">false</bool>
+
+</resources>
