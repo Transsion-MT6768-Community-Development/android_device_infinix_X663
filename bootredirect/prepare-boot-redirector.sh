@@ -19,6 +19,15 @@ if [ "$#" -eq 2 ] && [ -n "$2" ]; then
 else
     TREE_ROOT="$(cd "$SRC_DIR/../../../.." && pwd)"
     CLANG_BIN="$TREE_ROOT/prebuilts/clang/host/linux-x86/clang-r416183b1/bin"
+    # Android 13 ships a newer prebuilt clang; use the newest available.
+    if [ ! -x "$CLANG_BIN/clang" ]; then
+        CLANG_BIN="$(find "$TREE_ROOT/prebuilts/clang/host/linux-x86" \
+            -maxdepth 2 -type d -path '*/clang-r*/bin' 2>/dev/null | sort -V | tail -n 1 || true)"
+    fi
+    if [ -z "$CLANG_BIN" ] || [ ! -x "$CLANG_BIN/clang" ]; then
+        echo "bootredirect: no usable clang under $TREE_ROOT/prebuilts/clang/host/linux-x86" >&2
+        exit 1
+    fi
 fi
 CC="$CLANG_BIN/clang"
 LD="$CLANG_BIN/ld.lld"
