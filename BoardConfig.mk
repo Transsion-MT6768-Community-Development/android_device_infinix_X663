@@ -202,8 +202,14 @@ PRODUCT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy_product
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy_system_ext
 
 # Mixed-build policy prebuilts
-BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS = $(DEVICE_PATH)/sepolicy_compat/public $(SYSTEM_EXT_PUBLIC_POLICY)
+# system/sepolicy defaults these in Android.mk, which is not evaluated when
+# Soong dumps soong.variables, so set them explicitly for BOARD_SEPOLICY_VERS 31.0.
+BOARD_REQD_MASK_POLICY := $(DEVICE_PATH)/sepolicy_prebuilts/31.0/reqd_mask
+BOARD_PLAT_VENDOR_POLICY := $(DEVICE_PATH)/sepolicy_prebuilts/31.0/vendor
+BOARD_SYSTEM_EXT_PUBLIC_PREBUILT_DIRS = $(DEVICE_PATH)/sepolicy_compat/public $(SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS)
 BOARD_SYSTEM_EXT_PRIVATE_PREBUILT_DIRS := $(DEVICE_PATH)/sepolicy_compat/empty
+BOARD_PRODUCT_PUBLIC_PREBUILT_DIRS = $(PRODUCT_PUBLIC_SEPOLICY_DIRS)
+BOARD_PRODUCT_PRIVATE_PREBUILT_DIRS = $(PRODUCT_PRIVATE_SEPOLICY_DIRS)
 
 X663_SEPOLICY_DIRS :=
 ifeq ($(X663_SEPOLICY_PORT),true)
