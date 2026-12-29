@@ -14708,91 +14708,91 @@ user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/]
+[odm/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/odm/etc/]
+[odm/etc/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/odm/etc/NOTICE.xml.gz]
+[odm/etc/NOTICE.xml.gz]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/build.prop]
+[odm/etc/build.prop]
 mode: 0600
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/group]
+[odm/etc/group]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/passwd]
+[odm/etc/passwd]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/vintf/]
+[odm/etc/vintf/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/odm/etc/vintf/manifest_dsds.xml]
+[odm/etc/vintf/manifest_dsds.xml]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/vintf/manifest_qsqs.xml]
+[odm/etc/vintf/manifest_qsqs.xml]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/vintf/manifest_ss.xml]
+[odm/etc/vintf/manifest_ss.xml]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm/etc/vintf/manifest_tsts.xml]
+[odm/etc/vintf/manifest_tsts.xml]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm_dlkm/]
+[odm_dlkm/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/odm_dlkm/etc/]
+[odm_dlkm/etc/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/odm_dlkm/etc/NOTICE.xml.gz]
+[odm_dlkm/etc/NOTICE.xml.gz]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/odm_dlkm/etc/build.prop]
+[odm_dlkm/etc/build.prop]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
@@ -15014,25 +15014,25 @@ user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/vendor_dlkm/]
+[vendor_dlkm/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/vendor_dlkm/etc/]
+[vendor_dlkm/etc/]
 mode: 0755
 user: AID_ROOT
 group: AID_SHELL
 caps: 0
 
-[vendor/vendor_dlkm/etc/NOTICE.xml.gz]
+[vendor_dlkm/etc/NOTICE.xml.gz]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
 caps: 0
 
-[vendor/vendor_dlkm/etc/build.prop]
+[vendor_dlkm/etc/build.prop]
 mode: 0644
 user: AID_ROOT
 group: AID_ROOT
