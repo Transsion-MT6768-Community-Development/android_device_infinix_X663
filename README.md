@@ -20,7 +20,7 @@
 | **SoC** | MediaTek MT6768 / Helio G88 (MT6769H) (2× Cortex-A75 + 6× Cortex-A55) |
 | **Display** | 6.7" 1080×2400, 60 Hz, density 480 |
 | **Stock ROM** | XOS 10.6.0, Android 12, `X663-H6915ABCEFGHIO-S-GL-230918V670` |
-| **Partitions** | Virtual A/B, dynamic (`system`, `system_ext`, `product`, `vendor`, `odm`, `odm_dlkm`, `vendor_dlkm`) |
+| **Partitions** | Virtual A/B, dynamic (`system`, `system_ext`, `product`, `vendor`); stock `odm`, `odm_dlkm` and `vendor_dlkm` content lives inside `vendor/` |
 | **First API level** | 30 |
 | **Vendor VNDK** | 31 |
 | **Kernel** | Prebuilt `kernel/Image.gz` (no kernel source tree used) |
@@ -80,8 +80,8 @@ X663_VABC=true mka bacon
 - For recovery boots, the redirector finds `vendor_boot_<slot>` in sysfs, validates its
   header-v3 `VNDRBOOT` ramdisk, extracts it to `/twrp_root`, and starts TWRP in a chroot.
 - A boot-attempt counter is stored in `/metadata/x663-twrp-attempts`. Three consecutive
-  failed TWRP hand-offs fall back to Lineage init; TWRP clears the counter once its init
-  reaches `post-fs-data`.
+  failed TWRP hand-offs fall back to Lineage init; TWRP clears the counter from
+  `x663-twrp-boot-success.sh` once `ro.twrp.boot=1` is set and `/metadata` is available.
 - The TWRP header-v3 image is flashed to **both** `vendor_boot_a` and `vendor_boot_b`:
 
 ```bash
