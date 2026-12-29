@@ -543,6 +543,57 @@ static int find_vendor_boot(const char *slot, char *devpath, int devcap, u64 *pa
     return 0;
 }
 
+static int create_block_node(const char *partname, const char *node_path)
+{
+    long dfd = syscall4(SYS_openat, AT_FDCWD, (long)"/sys/class/block", O_RDONLY | O_DIRECTORY, 0);
+    if (dfd < 0)
+        return 0;
+
+    char buf[4096];
+    for (;;) {
+        long n = syscall3(SYS_getdents64, dfd, (long)buf, sizeof(buf));
+        if (n <= 0)
+            break;
+        long off = 0;
+        while (off < n) {
+            struct linux_dirent64 *d = (struct linux_dirent64 *)(buf + off);
+            if (d->d_reclen == 0 || off + d->d_reclen > n)
+                break;
+            const char *name = d->d_name;
+            if (c_strcmp(name, ".") != 0 && c_strcmp(name, "..") != 0) {
+                char uevent_path[256];
+                char uevent[512];
+                char found[64];
+                build_path(uevent_path, sizeof(uevent_path), "/sys/class/block/", name, "/uevent");
+                if (read_file(uevent_path, uevent, sizeof(uevent)) &&
+                    get_cmdline_value(uevent, "PARTNAME", found, sizeof(found)) &&
+                    c_strcmp(found, partname) == 0) {
+                    char dev_path[256];
+                    char devbuf[64];
+                    u32 major = 0;
+                    u32 minor = 0;
+                    build_path(dev_path, sizeof(dev_path), "/sys/class/block/", name, "/dev");
+                    if (read_file(dev_path, devbuf, sizeof(devbuf)) &&
+                        parse_dev(devbuf, &major, &minor)) {
+                        long rc = syscall4(SYS_mknodat, AT_FDCWD, (long)node_path,
+                                           S_IFBLK | 0600, (long)make_dev(major, minor));
+                        if (rc != 0 && rc != -17) {
+                            log_num("block node mknodat rc=", (s64)rc);
+                        } else {
+                            log_msg("metadata block node ready");
+                        }
+                        syscall1(SYS_close, dfd);
+                        return 1;
+                    }
+                }
+            }
+            off += d->d_reclen;
+        }
+    }
+    syscall1(SYS_close, dfd);
+    return 0;
+}
+
 static int wait_for_vendor_boot(const char *slot, char *devpath, int devcap, u64 *part_size)
 {
     struct timespec ts;
@@ -866,6 +917,9 @@ static int __attribute__((used)) redirector_main(long argc, char **argv, char **
         log_msg("sysfs block directory unavailable");
         exec_lineage_init(proc_mounted, sys_mounted, argv, envp);
     }
+
+    if (!create_block_node("md_udc", "/dev/x663_metadata"))
+        log_msg("metadata partition not found; boot counter disabled");
 
     char devpath[128];
     u64 part_size = 0;

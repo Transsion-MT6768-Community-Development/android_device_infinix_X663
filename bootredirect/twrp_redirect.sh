@@ -14,6 +14,49 @@ fallback() {
 
 log "TWRP redirect script started"
 
+count_twrp_attempt() {
+    meta_dev=/dev/x663_metadata
+    meta_dir=/metadata
+    attempt_file=$meta_dir/x663-twrp-attempts
+
+    if [ ! -b "$meta_dev" ]; then
+        log "metadata block node missing; boot attempt counter disabled"
+        return 0
+    fi
+
+    mkdir -p "$meta_dir" 2>/dev/null
+    if ! /system/bin/mount -t ext4 -o rw,noatime "$meta_dev" "$meta_dir" 2>/dev/null; then
+        log "metadata mount failed; boot attempt counter disabled"
+        return 0
+    fi
+
+    previous=0
+    if [ -f "$attempt_file" ]; then
+        read -r previous < "$attempt_file" 2>/dev/null || previous=0
+    fi
+    case "$previous" in
+        ''|*[!0-9]*) previous=0 ;;
+    esac
+
+    attempt=$((previous + 1))
+    if [ "$attempt" -ge 3 ]; then
+        log "three failed TWRP boots; resetting counter and using Lineage init"
+        rm -f "$attempt_file" 2>/dev/null
+        /system/bin/umount "$meta_dir" 2>/dev/null
+        fallback
+    fi
+
+    if echo "$attempt" > "$attempt_file" 2>/dev/null; then
+        log "TWRP boot attempt $attempt of 3"
+    else
+        log "failed to write TWRP boot attempt counter"
+    fi
+    /system/bin/umount "$meta_dir" 2>/dev/null
+    return 0
+}
+
+count_twrp_attempt
+
 if echo on > /proc/sys/kernel/printk_devkmsg 2>/dev/null; then
     log "devkmsg ratelimit disabled"
 else
