@@ -20,10 +20,10 @@
     <bool name="config_showNavigationBar">true</bool>
 
     <!-- Power, doze and display -->
-    <!-- The stock Transsion AOD application is not part of LineageOS, so use
+    <!-- The stock Transsion AOD application is not part of crDroid/AOSP, so use
          the AOSP SystemUI doze implementation instead. The stock Transsion
          framework calls its doze delay resource config_dozeAfterScreenOff;
-         AOSP 12 names the equivalent resource below. -->
+         AOSP 13 names the equivalent resource below. -->
     <string name="config_dozeComponent" translatable="false">com.android.systemui/com.android.systemui.doze.DozeService</string>
     <bool name="config_dozeAfterScreenOffByDefault">true</bool>
 

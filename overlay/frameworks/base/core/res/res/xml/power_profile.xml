@@ -6,14 +6,14 @@
      CPU: cluster 0 = 6x Cortex-A55 (LITTLE, up to 1700000 kHz),
           cluster 1 = 2x Cortex-A75 (big, up to 2000000 kHz).
      Battery: 5000 mAh.
-     Keyed for the Android 12 PowerProfile implementation, which reads
+     Keyed for the Android 13 PowerProfile implementation, which reads
      cpu.clusters.cores / cpu.cluster_power.cluster* / cpu.core_speeds.cluster* /
      cpu.core_power.cluster*; the legacy cpu.speeds.cluster* and cpu.active.cluster*
-     arrays are ignored by Android 12. -->
+     arrays are ignored. Display keys use the per-display suffix. -->
 <device name="Android">
-    <item name="ambient.on">30.0</item>
-    <item name="screen.on">95.5</item>
-    <item name="screen.full">401.5</item>
+    <item name="ambient.on.display0">30.0</item>
+    <item name="screen.on.display0">95.5</item>
+    <item name="screen.full.display0">401.5</item>
     <item name="bluetooth.on">1.6</item>
     <item name="bluetooth.active">25.0</item>
     <item name="wifi.on">0.14</item>
