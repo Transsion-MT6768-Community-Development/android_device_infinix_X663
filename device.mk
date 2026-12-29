@@ -118,10 +118,6 @@ PRODUCT_VENDOR_PROPERTIES += \
 
 PRODUCT_PRECOMPILED_SEPOLICY := false
 
-# Userdebug build identity
-ifeq ($(TARGET_BUILD_VARIANT),userdebug)
-PRODUCT_SYSTEM_PROPERTIES += ro.debuggable=0
-endif
 
 # Recovery-as-boot fstab
 PRODUCT_COPY_FILES += \
