@@ -27,7 +27,15 @@ DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 PRODUCT_BUILD_SUPER_PARTITION := true
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/launch.mk)
+# Compressed Virtual A/B snapshots are opt-in until the snapuserd boot path
+# is validated on the stock prebuilt kernel. Build a test image with
+# X663_VABC=true to exercise compression.
+X663_VABC ?= false
+ifeq ($(X663_VABC),true)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/compression_retrofit.mk)
+else
+PRODUCT_VIRTUAL_AB_COMPRESSION := false
+endif
 
 # Updatable APEX
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
