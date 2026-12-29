@@ -102,6 +102,16 @@ PRODUCT_COPY_FILES += \
 PRODUCT_SHIPPING_API_LEVEL := 30
 PRODUCT_CHARACTERISTICS := phone
 
+# Prebuilt stock kernel: do not enforce a kernel/VINTF match at OTA time
+PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
+
+# Faster boot and smoother SystemUI
+PRODUCT_SYSTEM_SERVER_COMPILER_FILTER := speed
+PRODUCT_DEXPREOPT_SPEED_APPS += SystemUI MtkImsService
+PRODUCT_SYSTEM_PROPERTIES += \
+    persist.device_config.runtime_native.usap_threshold_enabled=true \
+    ro.zygote.critical_window.seconds=15
+
 # VNDK 31 for the stock vendor
 ifneq ($(filter 32 33,$(PLATFORM_SDK_VERSION)),)
 PRODUCT_EXTRA_VNDK_VERSIONS := 31
