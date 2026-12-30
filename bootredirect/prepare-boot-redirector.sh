@@ -63,7 +63,6 @@ rm -f "$TMP" "$ROOT/init" "$ROOT/twrp_redirect.sh"
     -o "$TMP" \
     "$SRC_DIR/boot_redirector.c"
 
-# Android's build sandbox rejects the PATH `install` tool, so use cp/chmod.
 cp -f "$TMP" "$ROOT/init"
 chmod 0755 "$ROOT/init"
 rm -f "$TMP"
