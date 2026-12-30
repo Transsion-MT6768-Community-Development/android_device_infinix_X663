@@ -1,0 +1,33 @@
+From 5ff6b913af47c6739ca715b2ae6870945685e1a7 Mon Sep 17 00:00:00 2001
+From: ALBINsRAJ2025 <albinsraj2025@gmail.com>
+Date: Wed, 30 Dec 2026 03:20:00 +0000
+Subject: [PATCH] telephony: add TelephonyPermissions.isShell helper
+
+TeleService from the LineageOS 20 branch now calls
+TelephonyPermissions.isShell(uid) in the carrier config and carrier
+restriction security fixes. Add the matching helper so TeleService
+compiles against crDroid 13 frameworks/base.
+---
+ .../android/internal/telephony/TelephonyPermissions.java  | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/telephony/common/com/android/internal/telephony/TelephonyPermissions.java b/telephony/common/com/android/internal/telephony/TelephonyPermissions.java
+index 1ba997f..2cb2361 100644
+--- a/telephony/common/com/android/internal/telephony/TelephonyPermissions.java
++++ b/telephony/common/com/android/internal/telephony/TelephonyPermissions.java
+@@ -804,4 +804,12 @@ public final class TelephonyPermissions {
+         }
+         return Integer.MAX_VALUE;
+     }
++
++    /**
++     * @return true if the specified {@code uid} is for a SHELL process, no matter if runs
++     * as system user or not.
++     */
++    public static boolean isShell(int uid) {
++        return UserHandle.isSameApp(uid, Process.SHELL_UID);
++    }
+ }
+-- 
+2.43.0
+
