@@ -108,6 +108,21 @@ not overwrite the TWRP carrier.
 Development builds use AOSP public test keys for AVB and leave recovery ADB open.
 That is acceptable for bring-up only; sign public release builds with project-owned keys.
 
+## 📝 Commit conventions
+
+- One atomic commit per single logical change; push every commit immediately to `origin`.
+- Do not add explanatory lines/comments about an error or fix to source files; keep diagnostic context in the commit message only.
+- Commit message format (first line is the short commit heading):
+
+```text
+<short commit heading>
+
+File changed: <paths>
+Error: <observed error or N/A>
+Why it happened: <root cause>
+Fix: <change and verification>
+```
+
 ## ⚖️ Licensing
 
 Original device-tree files are licensed under **Apache-2.0** (see `LICENSE` and `NOTICE`).
