@@ -4,3 +4,14 @@ allow vold domain:process getattr;
 allow ueventd self:capability sys_nice;
 allow init socket_device:sock_file { create setattr unlink };
 allow init pstorefs:dir mounton;
+allow kernel device:dir { open read relabelto };
+allow kernel tmpfs:file { getattr open read relabelfrom };
+allow kernel {
+  file_contexts_file
+  hwservice_contexts_file
+  mac_perms_file
+  property_contexts_file
+  seapp_contexts_file
+  sepolicy_test_file
+  service_contexts_file
+}:file relabelto;
