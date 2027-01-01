@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+vendor_public_prop(vendor_mtk_camera_prop);
+vendor_public_prop(vendor_sms_md_ready_prop);
+
+set_prop(vendor_init, vendor_mtk_camera_prop);
+set_prop(vendor_init, vendor_sms_md_ready_prop);
+set_prop(rild, vendor_sms_md_ready_prop);
