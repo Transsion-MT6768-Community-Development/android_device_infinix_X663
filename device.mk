@@ -125,9 +125,6 @@ PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.soc.model=MT6768 \
     ro.vendor.soc.model_ready=1
 
-PRODUCT_PRECOMPILED_SEPOLICY := false
-
-
 # Recovery-as-boot fstab
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/fstab.mt6768:$(TARGET_COPY_OUT_RECOVERY)/root/first_stage_ramdisk/fstab.mt6768
