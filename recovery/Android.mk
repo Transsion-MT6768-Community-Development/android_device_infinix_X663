@@ -63,3 +63,11 @@ LOCAL_MODULE_CLASS := ETC
 LOCAL_SRC_FILES := root/system/bin/$(LOCAL_MODULE)
 LOCAL_MODULE_PATH := $(TARGET_RECOVERY_OUT)/root/system/bin
 include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := x663-boot-debug.sh
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_SRC_FILES := root/system/bin/$(LOCAL_MODULE)
+LOCAL_MODULE_PATH := $(TARGET_RECOVERY_OUT)/root/system/bin
+include $(BUILD_PREBUILT)

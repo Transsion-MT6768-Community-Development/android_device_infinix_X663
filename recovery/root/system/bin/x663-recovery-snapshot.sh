@@ -38,10 +38,59 @@ if ! grep -q " $PULL_DIR " /proc/mounts; then
     fi
 fi
 
+export_debug() {
+    dst="$1"
+    [ -d /metadata/x663-debug ] || return 0
+    mkdir -p "$dst/boot-debug" 2>/dev/null
+    for f in /metadata/x663-debug/history.txt /metadata/x663-debug/last_boot_id; do
+        [ -f "$f" ] && cp -f "$f" "$dst/boot-debug/$(basename "$f")" 2>/dev/null
+    done
+    boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d ' \r\n')
+    case "$boot_id" in
+        ''|*[!0-9a-zA-Z_-]*) boot_id=unknown ;;
+    esac
+    if [ -d "/metadata/x663-debug/boots/$boot_id" ]; then
+        mkdir -p "$dst/boot-debug/boots/$boot_id" 2>/dev/null
+        for f in /metadata/x663-debug/boots/"$boot_id"/*; do
+            [ -f "$f" ] && cp -f "$f" "$dst/boot-debug/boots/$boot_id/" 2>/dev/null
+        done
+        if [ -d /metadata/x663-debug/boots/"$boot_id"/pstore ]; then
+            mkdir -p "$dst/boot-debug/boots/$boot_id/pstore" 2>/dev/null
+            for f in /metadata/x663-debug/boots/"$boot_id"/pstore/*; do
+                [ -f "$f" ] && cp -f "$f" "$dst/boot-debug/boots/$boot_id/pstore/" 2>/dev/null
+            done
+        fi
+    fi
+    prev_id=$(cat /metadata/x663-debug/last_boot_id 2>/dev/null | tr -d ' \r\n')
+    if [ -n "$prev_id" ] && [ "$prev_id" != "$boot_id" ]; then
+        case "$prev_id" in
+            *[!0-9a-zA-Z_-]*) prev_id= ;;
+        esac
+        if [ -n "$prev_id" ] && [ -d "/metadata/x663-debug/boots/$prev_id/pstore" ]; then
+            mkdir -p "$dst/boot-debug/boots/$prev_id/pstore" 2>/dev/null
+            for f in /metadata/x663-debug/boots/"$prev_id"/pstore/*; do
+                [ -f "$f" ] && cp -f "$f" "$dst/boot-debug/boots/$prev_id/pstore/" 2>/dev/null
+            done
+        fi
+    fi
+    find "$dst/boot-debug" -type d -exec chmod 0755 {} \; 2>/dev/null
+    find "$dst/boot-debug" -type f -exec chmod 0644 {} \; 2>/dev/null
+}
+
+i=0
+while [ "$i" -lt 20 ]; do
+    boot_id=$(cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d ' \r\n')
+    [ -f "/metadata/x663-debug/boots/$boot_id/collector-lineage.txt" ] && break
+    i=$((i + 1))
+    sleep 0.1 2>/dev/null || sleep 1 2>/dev/null
+done
+
 collect "$PULL_DIR/current"
+export_debug "$PULL_DIR/current"
 
 if [ -d /metadata ] && [ -w /metadata ]; then
     collect "$STORE_DIR"
+    export_debug "$STORE_DIR"
 fi
 
 exit 0

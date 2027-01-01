@@ -14,6 +14,10 @@ fallback() {
 
 log "TWRP redirect script started"
 
+if [ -f /system/bin/x663-boot-debug.sh ]; then
+    /system/bin/sh /system/bin/x663-boot-debug.sh twrp-pre >/dev/null 2>&1
+fi
+
 count_twrp_attempt() {
     meta_dev=/dev/x663_metadata
     meta_dir=/metadata
