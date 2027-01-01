@@ -12,6 +12,5 @@ allow kernel {
   mac_perms_file
   property_contexts_file
   seapp_contexts_file
-  sepolicy_test_file
   service_contexts_file
 }:file relabelto;
