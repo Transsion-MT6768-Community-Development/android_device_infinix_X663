@@ -28,6 +28,8 @@ apply_dir() {
 
 apply_dir "${TOP}/build/make" "${HERE}/build_make"
 apply_dir "${TOP}/system/core" "${HERE}/system_core"
+apply_dir "${TOP}/system/bpf" "${HERE}/system_bpf"
+apply_dir "${TOP}/system/apex" "${HERE}/system_apex"
 apply_dir "${TOP}/frameworks/base" "${HERE}/frameworks_base"
 apply_dir "${TOP}/packages/apps/CarrierConfig" "${HERE}/packages_apps_CarrierConfig"
 apply_dir "${TOP}/bootable/recovery" "${HERE}/bootable_recovery"
