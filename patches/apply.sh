@@ -26,6 +26,7 @@ apply_dir() {
     done
 }
 
+apply_dir "${TOP}/build/make" "${HERE}/build_make"
 apply_dir "${TOP}/system/core" "${HERE}/system_core"
 apply_dir "${TOP}/frameworks/base" "${HERE}/frameworks_base"
 apply_dir "${TOP}/packages/apps/CarrierConfig" "${HERE}/packages_apps_CarrierConfig"

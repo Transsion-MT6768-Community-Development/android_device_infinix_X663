@@ -1,0 +1,11 @@
+--- a/core/sysprop.mk
++++ b/core/sysprop.mk
+@@ -109,7 +109,7 @@
+     $(eval _option := --allow-dup)\
+ )
+ 
+-$(2): $(POST_PROCESS_PROPS) $(INTERNAL_BUILD_ID_MAKEFILE) $(3) $(6)
++$(2): $(POST_PROCESS_PROPS) $(INTERNAL_BUILD_ID_MAKEFILE) $(BUILD_DATETIME_FILE) $(BUILD_FINGERPRINT_FILE) $(BUILD_NUMBER_FILE) $(3) $(6)
+ 	$(hide) echo Building $$@
+ 	$(hide) mkdir -p $$(dir $$@)
+ 	$(hide) rm -f $$@ && touch $$@
