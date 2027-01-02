@@ -140,7 +140,9 @@ PRODUCT_PACKAGES += \
     mtk_plpath_utils \
     mtk-plpath-utils.rc \
     mtk-usb.rc \
-    ueventd.mt6768.rc
+    ueventd.mt6768.rc \
+    x663-boot-debug.sh \
+    x663-recovery-snapshot.sh
 
 ifeq ($(wildcard vendor/lineage/build/tasks/kernel.mk),)
 PRODUCT_COPY_FILES += \
