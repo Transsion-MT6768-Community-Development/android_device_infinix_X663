@@ -1488,6 +1488,10 @@ static int __attribute__((used)) redirector_main(long argc, char **argv, char **
     if (syscall5(SYS_mount, (long)"sysfs", (long)"/sys", (long)"sysfs", 0, 0) == 0)
         sys_mounted = 1;
 
+    debug_write_text("/proc/sys/kernel/printk_devkmsg", "on\n");
+    debug_write_text("/proc/sys/kernel/printk_ratelimit", "0\n");
+    debug_write_text("/proc/sys/kernel/printk", "8 8 1 8\n");
+
     static char cmdline[X663_CMDLINE_MAX];
     static char bootconfig[X663_CMDLINE_MAX];
     int cmdline_ok = read_file("/proc/cmdline", cmdline, sizeof(cmdline));
