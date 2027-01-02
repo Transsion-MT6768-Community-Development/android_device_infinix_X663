@@ -28,7 +28,7 @@
 ## 🚦 Current State / Status
 
 - **Target**: crDroid Android 13 (`crdroid-13` branch). Android 12 / LineageOS 19.1 is abandoned and no longer built or tested.
-- **Build**: Android 13 build verification is pending on the build VM; the tree is prepared with the Android 13 device/vendor layout and audit fixes.
+- **Build**: crDroid Android 13 builds complete on the build VM; on-device runtime verification is in progress and follows the fixes in this tree.
 - **Recovery**: ROM builds use recovery-as-boot with a custom `/init` redirector; TWRP is a header-v3 `vendor_boot` image.
 
 ## 🔨 Build
@@ -117,10 +117,9 @@ That is acceptable for bring-up only; sign public release builds with project-ow
 ```text
 <short commit heading>
 
-File changed: <paths>
-Error: <observed error or N/A>
-Why it happened: <root cause>
-Fix: <change and verification>
+Error message / why : <observed error/failure and root cause, or N/A>
+Files changes : <repo-relative paths>
+Why/fix (explanation) : <exact fix and verification>
 ```
 
 ## ⚖️ Licensing
