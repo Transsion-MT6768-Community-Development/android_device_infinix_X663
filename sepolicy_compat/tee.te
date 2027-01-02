@@ -1,0 +1,86 @@
+# Trustonic TEE HALs and keymaster support
+
+type hal_tee_default, domain;
+type hal_keymaster_attestation, domain;
+type hal_paytrigger, domain;
+type trustonic_kmsetkey_ca, domain;
+
+type hal_tee_hwservice, hwservice_manager_type;
+type hal_paytrigger_hwservice, hwservice_manager_type;
+type mtk_hal_keyattestation_hwservice, hwservice_manager_type;
+type ut_keymaster_device, dev_type;
+
+typeattribute hal_tee_default halserverdomain;
+typeattribute hal_tee_default halclientdomain;
+typeattribute hal_keymaster_attestation halserverdomain;
+typeattribute hal_keymaster_attestation halclientdomain;
+typeattribute hal_paytrigger halserverdomain;
+typeattribute hal_paytrigger halclientdomain;
+typeattribute trustonic_kmsetkey_ca halclientdomain;
+
+init_daemon_domain(hal_tee_default)
+init_daemon_domain(hal_keymaster_attestation)
+init_daemon_domain(hal_paytrigger)
+init_daemon_domain(trustonic_kmsetkey_ca)
+
+add_hwservice(hal_tee_default, hal_tee_hwservice)
+add_hwservice(hal_keymaster_attestation, mtk_hal_keyattestation_hwservice)
+add_hwservice(hal_paytrigger, hal_paytrigger_hwservice)
+
+allow hal_tee_default mobicore_user_device:chr_file rw_file_perms;
+allow hal_tee_default mobicore_tui_device:chr_file rw_file_perms;
+allow hal_tee_default mnt_vendor_file:dir search;
+
+allow hal_keymaster_attestation ut_keymaster_device:chr_file rw_file_perms;
+allow hal_keymaster_attestation mobicore:unix_stream_socket { read write connectto };
+allow hal_keymaster_attestation mobicore_user_device:chr_file rw_file_perms;
+allow hal_keymaster_attestation mnt_vendor_file:dir search;
+allow hal_keymaster_attestation persist_data_file:dir { write lock open add_name remove_name search };
+allow hal_keymaster_attestation persist_data_file:file { ioctl read write create getattr setattr lock append map unlink rename open watch watch_reads };
+
+allow hal_paytrigger mobicore_user_device:chr_file rw_file_perms;
+allow hal_paytrigger mnt_vendor_file:dir search;
+allow hal_paytrigger persist_data_file:dir { read write create open add_name search };
+allow hal_paytrigger persist_data_file:file { read write create getattr append unlink open };
+
+allow trustonic_kmsetkey_ca ut_keymaster_device:chr_file rw_file_perms;
+allow trustonic_kmsetkey_ca mnt_vendor_file:dir search;
+allow trustonic_kmsetkey_ca persist_data_file:dir search;
+allow trustonic_kmsetkey_ca persist_data_file:file { read getattr open };
+
+allow hal_keymaster_default ut_keymaster_device:chr_file rw_file_perms;
+allow hal_keymaster_default mnt_vendor_file:dir search;
+allow hal_keymaster_default hal_tee_hwservice:hwservice_manager find;
+allow hal_keymaster_default hal_tee_default:binder { call transfer };
+allow hal_tee_default hal_keymaster_default:binder { transfer };
+allow hal_keymaster_default hal_tee_default:fd use;
+
+allow hal_gatekeeper_default hal_tee_hwservice:hwservice_manager find;
+allow hal_gatekeeper_default hal_tee_default:binder { call transfer };
+allow hal_tee_default hal_gatekeeper_default:binder { transfer };
+allow hal_gatekeeper_default hal_tee_default:fd use;
+
+allow hal_keymint_default hal_tee_hwservice:hwservice_manager find;
+allow hal_keymint_default hal_tee_default:binder { call transfer };
+allow hal_tee_default hal_keymint_default:binder { transfer };
+allow hal_keymint_default hal_tee_default:fd use;
+
+allow hal_keymaster_attestation hal_tee_hwservice:hwservice_manager find;
+allow hal_keymaster_attestation hal_tee_default:binder { call transfer };
+allow hal_tee_default hal_keymaster_attestation:binder { transfer };
+allow hal_keymaster_attestation hal_tee_default:fd use;
+
+allow hal_paytrigger hal_tee_hwservice:hwservice_manager find;
+allow hal_paytrigger hal_tee_default:binder { call transfer };
+allow hal_tee_default hal_paytrigger:binder { transfer };
+allow hal_paytrigger hal_tee_default:fd use;
+
+allow trustonic_kmsetkey_ca hal_tee_hwservice:hwservice_manager find;
+allow trustonic_kmsetkey_ca hal_tee_default:binder { call transfer };
+allow hal_tee_default trustonic_kmsetkey_ca:binder { transfer };
+allow trustonic_kmsetkey_ca hal_tee_default:fd use;
+
+allow system_server hal_paytrigger_hwservice:hwservice_manager find;
+allow system_server hal_paytrigger:binder { call transfer };
+allow hal_paytrigger system_server:binder { transfer };
+allow system_server hal_paytrigger:fd use;

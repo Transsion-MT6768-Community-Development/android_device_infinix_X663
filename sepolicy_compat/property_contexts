@@ -1,0 +1,2 @@
+ro.vendor.mtk_trustonic_tee_support u:object_r:vendor_mtk_trustonic_tee_prop:s0 exact bool
+vendor.soter.teei. u:object_r:vendor_mtk_soter_teei_prop:s0 prefix string

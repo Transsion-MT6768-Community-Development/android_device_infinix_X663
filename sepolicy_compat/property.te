@@ -2,7 +2,15 @@
 
 vendor_public_prop(vendor_mtk_camera_prop);
 vendor_public_prop(vendor_sms_md_ready_prop);
+vendor_public_prop(vendor_mtk_trustonic_tee_prop);
+vendor_public_prop(vendor_mtk_soter_teei_prop);
 
 set_prop(vendor_init, vendor_mtk_camera_prop);
 set_prop(vendor_init, vendor_sms_md_ready_prop);
 set_prop(rild, vendor_sms_md_ready_prop);
+set_prop(vendor_init, vendor_mtk_trustonic_tee_prop);
+set_prop(vendor_init, vendor_mtk_soter_teei_prop);
+set_prop(hal_keymaster_attestation, vendor_mtk_trustonic_tee_prop);
+set_prop(hal_keymaster_attestation, vendor_mtk_soter_teei_prop);
+set_prop(hal_keymaster_default, vendor_mtk_soter_teei_prop);
+set_prop(trustonic_kmsetkey_ca, vendor_mtk_trustonic_tee_prop);

@@ -1,0 +1,5 @@
+vendor.trustonic.tee::ITee                     u:object_r:hal_tee_hwservice:s0
+vendor.trustonic.tee.tui::ITui                 u:object_r:hal_tee_hwservice:s0
+vendor.mediatek.hardware.keymaster_attestation::IKeymasterDevice u:object_r:mtk_hal_keyattestation_hwservice:s0
+android.hardware.paytrigger::Ipaytrigger       u:object_r:hal_paytrigger_hwservice:s0
+vendor.mediatek.hardware.paytrigger::IPayTrigger u:object_r:hal_paytrigger_hwservice:s0
